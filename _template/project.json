@@ -8,9 +8,5 @@
   "voice_card": "",
   "fact_check": "off",
   "music": false,
-  "captions": true,
-  "character": {
-    "default": "",
-    "auto": "off"
-  }
+  "captions": true
 }

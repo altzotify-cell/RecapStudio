@@ -39,20 +39,73 @@
     "max_lines": 2
   },
   "fill": "pad",
+  "portrait_layouts": {
+    "enabled": true,
+    "layout": "stacked",
+    "framing": "blur",
+    "picture": "16:9",
+    "keep_character": true,
+    "safe": {
+      "top": 0.12,
+      "bottom": 0.22,
+      "side": 0.08
+    }
+  },
   "keep_audio_volume": 0.3,
   "music_volume": 0.12,
-  "character": {
-    "corner_pos": "bottom-right",
-    "corner_scale": 0.46,
-    "solo_scale": 0.8,
-    "idle": "talk",
-    "enter": "slide",
-    "exit": "slide",
-    "solo_enter": "pop",
-    "solo_exit": "fade",
-    "shadow": true,
-    "outline": "",
-    "solo_bg": "gradient:#1b2030,#43305f",
-    "codec": "qtrle"
-  }
+  "rig_characters": {
+    "enabled": false
+  },
+  "captions": {
+    "enabled": true,
+    "style": "karaoke",
+    "size": 1.0,
+    "position": "bottom",
+    "max_words": 0,
+    "uppercase": null,
+    "whisper_model": "base",
+    "language": ""
+  },
+  "transitions": {
+    "enabled": true,
+    "auto": "cut",
+    "on_chapter": "whip",
+    "frames": 8
+  },
+  "overlays": {
+    "chapter_cards": false,
+    "lower_thirds": false,
+    "rank_stamp": false,
+    "caption_badge": false,
+    "chapter_seconds": 2.4,
+    "boxes": false
+  },
+  "accent": "#FFD23F",
+  "sfx": {
+    "cues": true,
+    "cues_in_exports": true,
+    "volume": 1.0,
+    "bus": 0.4,
+    "music_duck": true,
+    "music_open_gain": 2.0,
+    "master_lufs": -16.0
+  },
+  "module_presets": {
+    "enabled": true,
+    "applied": ""
+  },
+  "preview": {
+    "enabled": true,
+    "clip_scale": 0.5,
+    "words_per_second": 2.5,
+    "finish": true,
+    "auto": true
+  },
+  "burn_captions": {
+    "video": false,
+    "tiktok": false,
+    "font": "",
+    "fonts_dir": ""
+  },
+  "film_finish": true
 }

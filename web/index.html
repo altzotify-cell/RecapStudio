@@ -1,64 +1,236 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Recap Studio</title>
   <link rel="stylesheet" href="/style.css">
+  <script>
+    /* theme + studio accent are applied before first paint (no flash). Same keys as the Settings screen writes. */
+    (function () {
+      try {
+        var t = localStorage.getItem("rs_theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+        var acc = localStorage.getItem("rs_accent");
+        if (acc && /^#[0-9a-fA-F]{6}$/.test(acc)) {
+          var r = parseInt(acc.slice(1, 3), 16), g = parseInt(acc.slice(3, 5), 16), b = parseInt(acc.slice(5, 7), 16);
+          var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          document.documentElement.style.setProperty("--accent-live", acc);
+          document.documentElement.style.setProperty("--accent-live-ink", lum > 0.58 ? "#070707" : "#FCFBF8");
+        }
+      } catch (e) { /* private mode: defaults */ }
+    })();
+  </script>
 </head>
 <body>
-  <div id="app">
-    <aside id="sidebar">
-      <div class="brand">🎬 Recap&nbsp;Studio</div>
-      <button id="newProjectBtn" class="btn primary block">＋ New project</button>
-      <button id="keysBtn" class="btn block" style="margin-top:8px">🔑 API keys</button>
-      <button id="labBtn" class="btn block" style="margin-top:8px">🎙 Voice Lab</button>
-      <a id="guideBtn" class="btn block" style="margin-top:8px;text-align:center;text-decoration:none;display:block" href="/guide" target="_blank">📖 Step-by-step guide</a>
-      <div id="runningBox" class="running hidden"></div>
-      <div id="projectList" class="project-list"></div>
-      <div id="toolsStatus" class="tools"></div>
-    </aside>
+  <div id="app" class="is-home">
+    <header id="topBar">
+      <div class="tb-left">
+        <button id="brandHomeBtn" class="brand" type="button" title="Back to the Recap Studio home screen">
+          <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" stroke="currentColor" stroke-width="1.4"/>
+            <line x1="6" y1="4" x2="6" y2="20" stroke="currentColor" stroke-width="1.2"/>
+            <polygon points="10.5,8.5 17,12 10.5,15.5" fill="currentColor"/>
+          </svg>
+          <span class="wordmark">RECAP<b>STUDIO</b></span>
+        </button>
+
+        <div class="proj-switcher ws-only" id="projSwitcher">
+          <button id="projSwitchBtn" class="tb-btn proj-switch-btn" type="button" title="Switch project">
+            <span class="mono-tag">[PROJECT]</span>
+            <span id="projSwitchLabel">SELECT</span>
+            <span class="caret">▾</span>
+          </button>
+          <div id="projectDrawer" class="proj-drawer hidden">
+            <div class="drawer-head">
+              <span class="mono-tag">[INDEX] PROJECTS</span>
+              <button id="newProjectBtn" class="btn primary small" type="button">＋ NEW PROJECT</button>
+            </div>
+            <div id="projectList" class="project-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tb-right">
+        <div id="runWrap" class="run-wrap hidden">
+          <button id="runBtn" class="tb-btn run-btn" type="button" title="Steps that are running right now"><span class="dot-run"></span><span id="runBtnLabel">RUNNING</span></button>
+          <div id="runningBox" class="run-drawer running hidden"></div>
+        </div>
+        <button id="paletteBtn" class="tb-btn" type="button" title="Jump anywhere (Ctrl+K)"><span class="mono-tag">[CMD]</span><span>CTRL+K</span></button>
+        <button id="labBtn" class="tb-btn" type="button" title="Type any text and hear a voice before you commit">VOICE LAB</button>
+        <button id="keysBtn" class="tb-btn" type="button" title="API keys (ElevenLabs, MiniMax, Hugging Face)">API KEYS</button>
+        <details class="tools-box" id="toolsBox">
+          <summary id="toolsSummary" class="tb-btn">TOOLS</summary>
+          <div id="toolsStatus" class="tools-dropdown"></div>
+        </details>
+        <a id="guideBtn" class="tb-btn" href="/guide" target="_blank" rel="noopener" title="How to make every video type"><span>GUIDE</span><span class="sq-arrow">↗</span></a>
+        <button id="themeToggle" class="tb-btn theme-toggle" type="button" title="Switch between the dark and the light look"><span id="themeToggleLabel">[DARK / LIGHT]</span></button>
+      </div>
+    </header>
 
     <main id="main">
-      <div id="emptyState" class="empty">
-        <h2>Welcome to Recap Studio</h2>
-        <p>Create a project or pick one on the left to start.</p>
-      </div>
+      <!-- View 1: home (default on load) -->
+      <section id="emptyState" class="home-view" aria-label="Recap Studio home">
+        <div class="home-aperture-wrap" aria-hidden="true">
+          <svg id="homeAperture" class="home-aperture" viewBox="0 0 640 640" fill="none">
+            <g id="gyroOuter">
+              <circle cx="320" cy="320" r="286" stroke="currentColor" stroke-width="1" stroke-dasharray="2 10"/>
+              <circle cx="320" cy="320" r="252" stroke="currentColor" stroke-width="1" opacity="0.7"/>
+              <path d="M 100 160 A 268 268 0 0 1 540 160" stroke="currentColor" stroke-width="1.2" stroke-dasharray="16 8"/>
+              <path d="M 540 480 A 268 268 0 0 1 100 480" stroke="currentColor" stroke-width="1.2" stroke-dasharray="16 8"/>
+            </g>
+            <g id="gyroMid">
+              <rect x="110" y="165" width="420" height="310" stroke="currentColor" stroke-width="1" opacity="0.65"/>
+              <circle cx="320" cy="320" r="176" stroke="currentColor" stroke-width="1" stroke-dasharray="48 14"/>
+              <circle cx="320" cy="320" r="132" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+            </g>
+            <g id="gyroPrism">
+              <polygon points="286,270 374,320 286,370" stroke="currentColor" stroke-width="1.4" fill="none"/>
+              <line x1="258" y1="264" x2="258" y2="376" stroke="currentColor" stroke-width="1.2"/>
+            </g>
+          </svg>
+        </div>
+
+        <div id="homeView" class="home-inner">
+          <div class="home-kicker">
+            <span class="mono-tag">[00] PRODUCTION INDEX</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" stroke="currentColor" stroke-width="1.3"/>
+              <line x1="6" y1="4" x2="6" y2="20" stroke="currentColor" stroke-width="1.1"/>
+              <polygon points="10.5,8.5 17,12 10.5,15.5" fill="currentColor"/>
+            </svg>
+          </div>
+          <h1 class="home-title">RECAP STUDIO</h1>
+          <p class="home-sub">Make the recap. Keep your hands on the wheel. Press <kbd>Ctrl</kbd> <kbd>K</kbd> any time to jump anywhere.</p>
+
+          <div class="home-actions">
+            <button id="homeNewBtn" class="btn primary" type="button">＋ NEW PROJECT</button>
+            <button id="homeLabBtn" class="btn ghost" type="button">VOICE LAB <span class="sq-arrow">↗</span></button>
+          </div>
+
+          <div class="home-index">
+            <div class="home-index-head">
+              <span class="mono-tag">[PROJECTS]</span>
+              <span class="mono-tag">SELECT TO OPEN WORKSPACE</span>
+            </div>
+            <div id="homeProjectList" class="home-proj-list"></div>
+          </div>
+        </div>
+      </section>
 
       <div id="labView" class="hidden"></div>
 
+      <!-- View 2: project workspace -->
       <div id="projectView" class="hidden">
-        <header id="projectHeader">
-          <div>
-            <h1 id="projTitle">Project</h1>
-            <div id="projMeta" class="meta"></div>
-          </div>
-          <div class="header-actions">
-            <button id="openFolderBtn" class="btn ghost">📂 Open folder</button>
-          </div>
-        </header>
+        <div id="projectBar">
+          <header id="projectHeader">
+            <div>
+              <h1 id="projTitle">Project</h1>
+              <div id="projMeta" class="meta"></div>
+            </div>
+            <div class="header-actions">
+              <button id="pvToggle" class="btn small hidden" type="button" title="Show or hide the live monitor (remembered). Shortcut: M">MONITOR <kbd>M</kbd></button>
+              <button id="openFolderBtn" class="btn small ghost" type="button" title="Open this project's folder on your computer">FOLDER <span class="sq-arrow">↗</span></button>
+            </div>
+          </header>
 
-        <nav id="tabs" class="tabs">
-          <button data-tab="dashboard" class="tab">Dashboard</button>
-          <button data-tab="pipeline" class="tab">Run steps</button>
-          <button data-tab="script" class="tab">Script</button>
-          <button data-tab="footage" class="tab" id="tabFootage">Footage</button>
-          <button data-tab="characters" class="tab">Characters</button>
-          <button data-tab="voice" class="tab">Voice</button>
-          <button data-tab="outputs" class="tab">Outputs</button>
-          <button data-tab="settings" class="tab">Settings</button>
-        </nav>
+          <nav id="tabs" class="tabs">
+            <div class="tab-group">
+              <button data-tab="dashboard" class="tab"><span class="tidx">[01]</span><span class="tlabel">Dashboard</span></button>
+              <button data-tab="script" class="tab"><span class="tidx">[02]</span><span class="tlabel">Script</span></button>
+              <button data-tab="footage" class="tab" id="tabFootage"><span class="tidx">[03]</span><span class="tlabel">Footage</span></button>
+              <button data-tab="characters" class="tab"><span class="tidx">[04]</span><span class="tlabel">Characters</span></button>
+              <button data-tab="voice" class="tab"><span class="tidx">[05]</span><span class="tlabel">Voice</span></button>
+              <button data-tab="scenes" class="tab" id="tabScenes"><span class="tidx">[06]</span><span class="tlabel">Scenes</span></button>
+              <button data-tab="sound" class="tab" id="tabSound"><span class="tidx">[07]</span><span class="tlabel">Sound</span></button>
+              <button data-tab="pipeline" class="tab"><span class="tidx">[08]</span><span class="tlabel">Run steps</span></button>
+              <button data-tab="outputs" class="tab"><span class="tidx">[09]</span><span class="tlabel">Outputs</span></button>
+            </div>
+            <div class="tab-group tab-end">
+              <button data-tab="settings" class="tab"><span class="tidx">[10]</span><span class="tlabel">Settings</span></button>
+            </div>
+          </nav>
+        </div>
 
         <div id="tabContent"></div>
       </div>
     </main>
+
+    <!-- In-flow monitor column (hidden until a project with a script is open). Docks left or right, drag the edge to resize. -->
+    <aside id="previewPane" class="hidden" aria-label="Live video preview">
+      <div id="pvSplitter" class="pv-splitter" title="Drag to resize the monitor"></div>
+      <div class="pv-head">
+        <div class="pv-title-group">
+          <span class="mono-tag pv-live-tag">[LIVE]</span>
+          <b class="pv-title">MONITOR</b>
+          <span id="pvChip" class="badge"></span>
+        </div>
+        <div class="pv-head-actions">
+          <button id="pvRefresh" class="btn small primary" type="button" title="Rebuild the preview from the script as it is now (works before any voice-over exists) and reload this pane">↻ REFRESH</button>
+          <button id="pvSideBtn" class="icon-btn" type="button" title="Dock the monitor on the left / right">◧</button>
+          <button id="pvClose" class="icon-btn" type="button" title="Hide the monitor (M)">✕</button>
+        </div>
+      </div>
+
+      <div class="pv-modes">
+        <div class="pv-mode-group">
+          <button id="pvModeLive" class="btn small pv-mode active" type="button" title="The real film composition, playing live in this pane">LIVE</button>
+          <button id="pvModeDraft" class="btn small pv-mode" type="button" title="A small video of the same preview, drawn once: plays smoothly on a slow computer">DRAFT</button>
+          <button id="pvMakeDraft" class="btn small ghost" type="button" title="Draw the small draft video from the current preview (slower: it is a real render)">MAKE DRAFT</button>
+        </div>
+        <div class="pv-mode-group hidden" id="pvSourceGroup">
+          <select id="pvSource" title="Which script the monitor shows: the YouTube segments or the TikTok clips (9:16). Remembered per project."></select>
+        </div>
+        <div class="pv-mode-group">
+          <button id="pvAspectBtn" class="btn small ghost" type="button" title="Show a 9:16 crop guide over the picture (what a Shorts / TikTok crop keeps)">9:16 GUIDE</button>
+          <button id="pvSafeBtn" class="btn small ghost" type="button" title="Show the safe area">SAFE</button>
+          <a id="pvOpen" class="btn small ghost" target="_blank" rel="noopener" title="Open the live preview in its own tab">TAB <span class="sq-arrow">↗</span></a>
+        </div>
+      </div>
+
+      <div id="pvNote" class="pv-note hidden"></div>
+
+      <div class="pv-body" id="pvBody">
+        <div class="pv-stage-wrap">
+          <div class="pv-stage-frame aspect-16-9" id="pvStageFrame">
+            <iframe id="pvFrame" title="Live preview" allow="autoplay"></iframe>
+            <video id="pvVideo" class="hidden" preload="metadata"></video>
+            <div id="pvEmpty" class="pv-empty"></div>
+            <div class="pv-guide" id="pvGuide" aria-hidden="true"><i class="l"></i><i class="r"></i><b>9:16</b></div>
+            <div class="pv-safe-overlay hidden" id="pvSafeOverlay" aria-hidden="true">
+              <div class="safe-outer"></div>
+              <div class="safe-inner"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pv-timeline" id="pvTimeline">
+        <div class="pv-transport">
+          <div class="pv-transport-btns">
+            <button id="pvBackBtn" class="btn small ghost" type="button" title="Back 5 seconds (J)">J −5S</button>
+            <button id="pvPlayBtn" class="btn small" type="button" title="Play / pause (Space)">▶ PLAY</button>
+            <button id="pvFwdBtn" class="btn small ghost" type="button" title="Forward 5 seconds (L)">L +5S</button>
+          </div>
+          <div class="pv-right">
+            <input id="pvVol" class="pv-vol" type="range" min="0" max="1" step="0.05" value="1" title="Volume" aria-label="Monitor volume">
+            <span id="pvTime" class="mono pv-time">00:00 / 00:00</span>
+          </div>
+        </div>
+        <div id="pvScrub" class="pv-scrub" title="Click or drag to jump">
+          <div id="pvScrubFill" class="pv-scrub-fill"></div>
+          <div id="pvScrubHead" class="pv-scrub-head"></div>
+        </div>
+        <div id="pvSegStrip" class="pv-seg-strip"></div>
+      </div>
+    </aside>
   </div>
 
   <div id="consoleWrap" class="hidden">
     <div id="consoleHeader">
       <span id="consoleTitle">Step</span>
       <span id="consoleStatus" class="console-status"></span>
-      <button id="consoleStop" class="btn danger small hidden">■ Stop</button>
+      <button id="consoleStop" class="btn danger small hidden">■ STOP</button>
       <button id="consoleClose" class="btn ghost small" title="Hide this panel (the job keeps running)">✕</button>
     </div>
     <div id="consoleProgress" class="hidden">
@@ -74,6 +246,30 @@
 
   <div id="toast" class="hidden"></div>
 
+  <div id="lightbox" class="hidden" role="dialog" aria-label="Image viewer">
+    <div class="lb-bar"><span id="lbCap" class="lb-cap"></span><span class="lb-hint">Esc or click outside to close</span>
+      <button id="lbFit" class="btn small ghost" title="Actual size / fit to screen">1:1</button>
+      <button id="lbClose" class="btn small" title="Close">✕ CLOSE</button></div>
+    <div class="lb-stage"><img id="lbImg" alt=""></div>
+  </div>
+
+  <div id="palette" class="hidden" role="dialog" aria-label="Jump to">
+    <div class="pal-box">
+      <div class="pal-head"><span class="mono-tag">[CMD]</span><input id="palInput" placeholder="Jump to a project, tab, or action…" autocomplete="off"></div>
+      <div id="palList" class="pal-list"></div>
+      <div class="pal-foot"><kbd>↑</kbd><kbd>↓</kbd> MOVE <kbd>ENTER</kbd> GO <kbd>ESC</kbd> CLOSE</div>
+    </div>
+  </div>
+
   <script src="/app.js"></script>
+  <script src="/voice_extras.js"></script>
+  <script src="/mix.js"></script>
+  <script src="/presets.js"></script>
+  <script src="/plates.js"></script>
+  <script src="/rigchars.js"></script>
+  <script src="/sounds.js"></script>
+  <script src="/sound_cues.js"></script>
+  <script src="/preview.js"></script>
+  <script src="/motion.js"></script>
 </body>
 </html>

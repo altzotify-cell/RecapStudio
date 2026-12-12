@@ -1,53 +1,60 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recap Studio Guide</title>
 <style>
-  :root { --bg:#0e1116; --panel:#171b22; --panel2:#1e242e; --border:#2a323e; --text:#e6ebf2; --muted:#8b96a6;
-          --accent:#5b8cff; --green:#34c98e; --red:#ef5b6b; --amber:#f5b942; }
-  * { box-sizing: border-box; }
+  /* Recap Studio guide: same Swiss monochrome system as the Studio (dark by default, follows the Studio's theme + accent). */
+  :root, [data-theme="dark"] { --bg:#070707; --bg2:#0D0D0D; --panel:#101010; --panel2:#171717; --border:rgba(255,255,255,.14); --line:rgba(255,255,255,.24);
+          --text:#F5F5F5; --muted:#8A8A8A; --soft:#CFCFCF; --accent:#4ADE80; --green:#4ADE80; --red:#FF4D4D; --amber:#F5B83D; --invert-bg:#F5F5F5; --invert-ink:#070707;
+          --mono:"JetBrains Mono","Cascadia Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; --display:"Inter","Helvetica Neue","Segoe UI",system-ui,-apple-system,sans-serif; }
+  [data-theme="light"] { --bg:#F6F4EF; --bg2:#EFECE4; --panel:#FCFBF8; --panel2:#EFECE4; --border:rgba(20,19,17,.14); --line:rgba(20,19,17,.26);
+          --text:#141311; --muted:#6B6760; --soft:#2A2926; --accent:#166534; --green:#166534; --red:#C83E2B; --amber:#B45309; --invert-bg:#141311; --invert-ink:#FCFBF8; }
+  * { box-sizing: border-box; border-radius: 0 !important; box-shadow: none !important; }
   html { scroll-behavior: smooth; scroll-padding-top: 70px; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.65 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
-  nav { position:sticky; top:0; z-index:5; background:rgba(14,17,22,.95); backdrop-filter:blur(6px); border-bottom:1px solid var(--border);
-        padding:10px 16px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
-  nav b { margin-right:8px; }
-  nav a { color:var(--muted); text-decoration:none; font-size:13px; padding:4px 10px; border:1px solid var(--border); border-radius:20px; }
-  nav a:hover { color:var(--text); border-color:var(--accent); }
-  main { max-width:860px; margin:0 auto; padding:24px 16px 80px; }
-  h1 { font-size:28px; margin:8px 0 6px; }
-  h2 { font-size:22px; margin:44px 0 6px; padding-top:18px; border-top:1px solid var(--border); }
-  h3 { font-size:16px; margin:22px 0 6px; color:var(--accent); }
-  p, li { color:#cfd6e0; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.65 var(--display); -webkit-font-smoothing:antialiased; }
+  ::selection { background:var(--invert-bg); color:var(--invert-ink); }
+  nav { position:sticky; top:0; z-index:5; background:var(--panel); border-bottom:1px solid var(--border);
+        padding:0; display:flex; gap:0; flex-wrap:wrap; align-items:stretch; }
+  nav b { display:flex; align-items:center; padding:0 16px; border-right:1px solid var(--border); font-weight:800; letter-spacing:-.02em; text-transform:uppercase; font-size:13px; }
+  nav a { color:var(--muted); text-decoration:none; font:600 11px var(--mono); letter-spacing:.05em; text-transform:uppercase; padding:11px 12px; border-right:1px solid var(--border); }
+  nav a:hover { color:var(--invert-ink); background:var(--invert-bg); }
+  main { max-width:860px; margin:0 auto; padding:28px 18px 90px; }
+  h1 { font-size:34px; font-weight:800; letter-spacing:-.04em; margin:8px 0 6px; }
+  h2 { font-size:22px; font-weight:800; letter-spacing:-.03em; margin:46px 0 6px; padding-top:18px; border-top:1px solid var(--line); }
+  h3 { font:600 11px var(--mono); letter-spacing:.12em; text-transform:uppercase; margin:24px 0 8px; color:var(--muted); }
+  p, li { color:var(--soft); }
+  a { color:var(--text); text-underline-offset:3px; }
   .muted { color:var(--muted); }
-  code, kbd { background:var(--panel2); border:1px solid var(--border); border-radius:5px; padding:1px 6px; font-size:13px; }
+  code, kbd { background:var(--panel2); border:1px solid var(--border); padding:1px 6px; font:12.5px var(--mono); color:var(--text); }
   .lead { color:var(--muted); font-size:16px; margin-top:0; }
   .meta { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; }
-  .tag { font-size:12px; padding:3px 10px; border-radius:20px; background:var(--panel2); border:1px solid var(--border); color:var(--muted); }
+  .tag { font:600 10.5px var(--mono); letter-spacing:.04em; text-transform:uppercase; padding:2px 8px; background:var(--panel2); border:1px solid var(--border); color:var(--muted); }
   .tag.g { color:var(--green); border-color:var(--green); }
   ol.steps { list-style:none; counter-reset:s; padding:0; margin:10px 0; }
-  ol.steps > li { counter-increment:s; position:relative; background:var(--panel); border:1px solid var(--border); border-radius:10px;
-                  padding:12px 14px 12px 52px; margin:8px 0; }
-  ol.steps > li::before { content:counter(s); position:absolute; left:14px; top:12px; width:26px; height:26px; border-radius:50%;
-                  background:var(--accent); color:#fff; font-weight:700; font-size:13px; display:grid; place-items:center; }
+  ol.steps > li { counter-increment:s; position:relative; background:var(--panel); border:1px solid var(--border);
+                  padding:12px 14px 12px 58px; margin:8px 0; }
+  ol.steps > li::before { content:"[" counter(s, decimal-leading-zero) "]"; position:absolute; left:14px; top:13px;
+                  color:var(--accent); font:700 11px var(--mono); }
   ol.steps b.t { display:block; color:var(--text); margin-bottom:2px; }
-  .note, .warn, .tip { border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; border:1px solid var(--border); background:var(--panel); }
+  .note, .warn, .tip { padding:10px 14px; margin:12px 0; font-size:14px; border:1px solid var(--border); background:var(--panel); }
   .warn { border-color:var(--red); }
   .tip { border-color:var(--green); }
   .note { border-color:var(--amber); }
   .note b:first-child, .warn b:first-child, .tip b:first-child { margin-right:4px; }
   table { border-collapse:collapse; width:100%; margin:10px 0; font-size:14px; }
   th, td { text-align:left; border:1px solid var(--border); padding:7px 10px; vertical-align:top; }
-  th { background:var(--panel2); }
+  th { background:var(--panel2); font:600 10.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
   ul { padding-left:22px; }
-  .tabs { color:var(--accent); font-weight:600; }
-  footer { margin-top:50px; color:var(--muted); font-size:13px; }
+  .tabs { color:var(--text); font-weight:700; }
+  footer { margin-top:50px; color:var(--muted); font-size:13px; font-family:var(--mono); }
 </style>
+<script>try{var t=localStorage.getItem("rs_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);var a=localStorage.getItem("rs_accent");if(a&&/^#[0-9a-fA-F]{6}$/.test(a))document.documentElement.style.setProperty("--accent",a)}catch(e){}</script>
 </head>
 <body>
 <nav>
-  <b>🎬 Recap Studio Guide</b>
+  <b>Recap Studio Guide</b>
   <a href="#setup">Setup</a>
   <a href="#overview">How it works</a>
   <a href="#movie">Movie recap</a>
@@ -111,6 +118,7 @@
     <div class="note"><b>No subtitles found?</b> Some films have none embedded, or only picture-based ones (which can't be converted). Download an English .srt for that exact version of the film and drop it into <code>subs/</code>.</div></li>
   <li><b class="t">Get the script from Claude</b>Do the hand-off above and attach the .srt. Claude cuts the film into segments, each with a time range anchored to the subtitle line it describes.</li>
   <li><b class="t">Fix "need visual" parts (if any)</b>Wordless or action scenes can't be read from subtitles, so Claude marks them <code>need_visual</code>. Run steps → <b>Contact sheets</b>, upload the images from <code>sheets/</code> to the same Claude chat, and ask it to finalise. Import the new reply.</li>
+  <li><b class="t">Designed motion scenes (movie / show recap, optional)</b>The movie prompt lets Claude add a short <code>motion</code> brief to the segments that deserve a custom graphic (a stat, a timeline, a comparison, a quote) and a <code>theme</code> for the whole film. After you import the script, open the <b>Scenes</b> tab → <b>Copy scene prompt</b>, paste it to Claude, then paste Claude's reply into the box and press <b>Import scenes and check them</b>. Scenes that pass are used in the Remotion render; a scene that fails is replaced by the animated-words fallback, and <b>Copy fix prompt</b> gives Claude the error to correct. Needs <b>Build timeline.json</b> first for the check.</li>
   <li><b class="t">Voice tab</b>Pick an engine and voice, Save, then <b>Preview 3 segments</b>. Happy? Press <b>Generate</b>. Afterwards the log shows "target 10:00, actual 11:20…". If you're over, ask Claude to shorten the longest segments it lists, import, and Generate again. Only the changed segments are re-voiced.</li>
   <li><b class="t">Run steps → Build full video</b>Produces <code>recap_final.mp4</code>. Each clip is cut to exactly the length of its narration. Want to polish in Premiere instead? Run <b>Build Premiere XML</b>.</li>
   <li><b class="t">Captions (optional)</b>Run steps → <b>Build subtitles</b> makes <code>recap_subtitles.srt</code>.</li>
@@ -225,24 +233,19 @@
 <div class="warn"><b>Heads-up:</b> like the other modules, the mp4 doesn't burn in captions. They appear in the Premiere XML and the .srt.</div>
 
 <!-- ============================ VOICES ============================ -->
-<h2 id="characters">Character animation (all modules)</h2>
-<p>Show a character on screen while you talk: in a corner over movie / show / documentary clips, or centered on a background for solo commentary.</p>
+<h2 id="characters">Characters (all modules)</h2>
+<p>Characters are made in the rig HTML and drawn by the Remotion render, under the captions and inside the safe zones of 16:9 and 9:16.</p>
 <ol class="steps">
-  <li><b class="t">Characters tab → Add PNG(s)</b>Use <b>transparent PNG cut-outs</b>. One file = one picture. Several files = poses (<code>default.png</code>, <code>talk.png</code> = mouth open, <code>angry.png</code> ...). Set "Art faces" so the character is flipped to look toward the middle of the screen.</li>
-  <li><b class="t">Script</b>Give a segment a <b>Character</b> (the 🧍 box under each segment, or ask Claude: the prompt already explains the fields). Position, pose, animation and entrance are optional.</li>
-  <li><b class="t">Solo commentary</b>Tick <b>commentary beat</b> on a segment that has no footage (or set layout to <i>solo</i>): the character appears large in the middle on a gradient, image or video background.</li>
-  <li><b class="t">Build</b>The <b>talk</b> pose opens and closes with your voice-over (no talk pose: the character bounces with the voice). Consecutive segments with the same character and position keep it on screen without re-entering.</li>
+  <li><b class="t">Characters tab → Import kit (zip)</b>Export the kit from the rig HTML and import it. Switch <b>Draw rig characters in the film</b> on.</li>
+  <li><b class="t">Performance by segment</b>Open a segment: pick the character, place, size and speaker, add actions and face cues (eyes, look, mouth). Tick <b>lock</b> on anything you changed by hand so a regeneration never touches it.</li>
+  <li><b class="t">Preview this segment</b>Draws a strip of frames in 16:9 and 9:16 with the real film code, before you render the film.</li>
+  <li><b class="t">Character pass</b>Copy the prompt (whole film, or one segment with “make him more annoyed”), paste it to your LLM, paste the answer back and press Apply. Only the asked segments change.</li>
+  <li><b class="t">Custom actions</b>One small file per move, reused anywhere. It is checked first (no images, random, clock or network); a rejected one is skipped and the character stays idle.</li>
 </ol>
-<table>
-  <tr><th>Output</th><th>Where the character is</th></tr>
-  <tr><td>Premiere XML</td><td>One video track per character (V2, V3, ...); number/caption graphics go on the track after them. Move, scale or delete freely.</td></tr>
-  <tr><td>VideoPad project</td><td>One video track per character (V2, V3, ...); graphics after them. Original sound and music have their own audio tracks.</td></tr>
-  <tr><td>Full video (.mp4), VideoPad simple, TikTok</td><td>Baked into the picture.</td></tr>
-</table>
-<div class="tip"><b>Tip:</b> <b>Run steps → Check characters</b> flags PNGs without transparency and writes a preview of every character in both looks. Character layers are large files in <code>char_layers/</code> (keep them where they are); Characters tab → "Layer file format" can halve their size.</div>
+<div class="tip"><b>Tip:</b> Lip sync, blinking and idle are automatic. Characters appear only in the Remotion render (step 4g); the old PNG cut-out system was removed.</div>
 
 <h2 id="voice">Choosing a voice</h2>
-<div class="tip"><b>Hear a voice before you commit:</b> the sidebar's <b>🎙 Voice Lab</b> lets you type any text, pick Edge, Kokoro, Chatterbox, Pocket TTS, ElevenLabs or MiniMax and play it right in the browser (no project needed). Inside a project, Voice tab → <b>Preview 3 segments</b> and <b>Hear it here</b> do the same with your own script. ElevenLabs and MiniMax use credits; Kokoro downloads a ~350 MB model once and then works offline.</div>
+<div class="tip"><b>Hear a voice before you commit:</b> the top bar's <b>VOICE LAB</b> lets you type any text, pick Edge, Kokoro, Chatterbox, Pocket TTS, ElevenLabs or MiniMax and play it right in the browser (no project needed). Inside a project, Voice tab → <b>Preview 3 segments</b> and <b>Hear it here</b> do the same with your own script. ElevenLabs and MiniMax use credits; Kokoro downloads a ~350 MB model once and then works offline.</div>
 <h3 id="local-voices">Chatterbox &amp; Pocket TTS (free local voices)</h3>
 <p>Two extra voice engines that run on your own PC with no API key and no per-minute cost. Each installs <b>once</b> into its own private folder, so it can never break the rest of Recap Studio.</p>
 <table>
@@ -272,7 +275,7 @@
 </ol>
 <div class="tip"><b>Check it worked:</b> open a terminal in the Recap Studio folder and run <code>venvs\pocket\Scripts\python tts_worker.py --download pocket</code>. It should end with <b>voice cloning: READY</b>. If it says NOT available, the terms in step 1 were accepted on a different Hugging Face account than the token, or the token is wrong.</div>
 <p><b>Tags:</b> to use Turbo's <code>[laugh]</code> etc., set the project's <i>voice style</i> to <b>light</b> or <b>heavy</b> (the PASTE_THIS_TO_CLAUDE prompt already explains the tags to Claude). In <b>plain</b> mode every tag is stripped so nothing is read aloud.</p>
-<p>After installing, reload this page so the sidebar shows the engine as installed. The first generation downloads the model; the Voice Lab then loads it again for every preview (10-30 s for Chatterbox), while a full <b>Generate</b> loads it once for the whole video.</p>
+<p>After installing, reload this page so the Studio shows the engine as installed. The first generation downloads the model; the Voice Lab then loads it again for every preview (10-30 s for Chatterbox), while a full <b>Generate</b> loads it once for the whole video.</p>
 
 <table>
   <tr><th>Engine</th><th>Cost</th><th>Notes</th></tr>
@@ -293,7 +296,7 @@
   <li><b class="t">File → Open Project</b> and pick it. VideoPad warns that the file "may be damaged" - that is expected, click <b>Try Load</b> (it can appear more than once).</li>
   <li><b class="t">If it will not open</b> run <b>Build VideoPad project (simple)</b> instead: picture + voice only (V1 and A1), no graphics, original sound or music.</li>
 </ol>
-<p class="muted">Tracks: V1 footage, V2 character (if used), next track number/caption graphics, A1 voice-over, A2 original sound, A3 music. Chapter markers are not carried over (use <code>chapters.txt</code>). Keep <code>clips/</code>, <code>clips_av/</code>, <code>gfx/</code>, <code>char_layers/</code> and <code>audio_trim/</code> where they are.</p>
+<p class="muted">Tracks: V1 footage, V2 number/caption graphics, A1 voice-over, A2 original sound, A3 music. Chapter markers are not carried over (use <code>chapters.txt</code>). Keep <code>clips/</code>, <code>clips_av/</code>, <code>gfx/</code> and <code>audio_trim/</code> where they are.</p>
 
 <h2 id="premiere">Opening it in Premiere</h2>
 <ol class="steps">
@@ -308,7 +311,7 @@
   <tr><td>A2</td><td>Original clip sound (only segments with keep_audio)</td></tr>
   <tr><td>A3</td><td>Music bed (Settings → "background music bed" on, and a track uploaded to Music)</td></tr>
 </table>
-<div class="warn"><b>Don't move or rename</b> the <code>clips/</code>, <code>gfx/</code>, <code>char_layers/</code> and <code>audio_trim/</code> folders after importing, or Premiere loses the links. Sequence markers show chapters and any missing shots.</div>
+<div class="warn"><b>Don't move or rename</b> the <code>clips/</code>, <code>gfx/</code> and <code>audio_trim/</code> folders after importing, or Premiere loses the links. Sequence markers show chapters and any missing shots.</div>
 <p class="muted">Clips from a different shape (old 4:3 games, vertical video) can look odd: Settings → <b>Fill</b> → <code>pad</code> (black bars) or <code>blur</code> (blurred background).</p>
 
 <h2 id="fix">When something goes wrong</h2>

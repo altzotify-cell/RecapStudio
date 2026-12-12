@@ -24,7 +24,6 @@ if "%RECAP%%COMIC%"=="00" echo   13 Collect footage            (guided: paste li
 if "%RECAP%%COMIC%"=="00" echo   12 Index footage              (contact sheets for every clip)
 if "%COMIC%"=="0" echo   2  Make contact sheets        (segments marked need_visual)
 echo.
-echo   22 Check characters          (PNG cut-outs in characters\ + preview picture)
 echo   15 Export narration sheet     (review / edit text + tags in Excel)
 echo   16 Import narration edits
 echo   14 Preview voice              (first 3 segments, before spending credits)
@@ -35,6 +34,14 @@ echo   19 Build VideoPad project     (.vpj - same timeline for VideoPad)
 echo   20 VideoPad project, simple   (fallback: picture + voice only)
 if "%RECAP%%COMIC%"=="10" echo   5  Build FULL VIDEO           (one finished .mp4)
 if "%COMIC%"=="1" echo   5  Build FULL VIDEO           (camera moves over the panels -> one .mp4)
+if "%RECAP%%COMIC%"=="10" echo   23 Build timeline.json         (contract for the Remotion renderer)
+if "%RECAP%%COMIC%"=="10" echo   24 Render with Remotion        (-^> recap_remotion.mp4, needs Node - see SETUP)
+if "%RECAP%%COMIC%"=="10" echo   25 Check scenes               (custom scenes: safety check + test render, falls back if broken)
+if "%RECAP%%COMIC%"=="10" echo   26 Preview scenes             (opens Remotion Studio: one scene at a time, 16:9 and 9:16)
+if "%RECAP%%COMIC%"=="10" echo   27 Demo scenes                (use in a DEMO project: 3 good + 3 deliberately broken scenes)
+if "%RECAP%%COMIC%"=="10" echo   28 Scene prompt for Claude    (pass 2: briefs -^> SCENE_AUTHORING_PROMPT.txt; imports SCENE_REPLY.txt)
+if "%RECAP%%COMIC%"=="10" echo   32 Render-time test (T3)     (R7: 3 renders of timeline.json variants into bench\, changes nothing; first 10 s)
+if "%RECAP%%COMIC%"=="10" echo   29 Demo briefs                (use in a DEMO project: 3 motion briefs + a theme, to test the Claude round trip)
 echo   6  Build subtitles only       (.srt for Premiere)
 if "%RECAP%%COMIC%"=="10" echo   7  Build TikTok videos        (also writes .srt per part)
 if "%COMIC%"=="1" echo   7  Build TikTok videos        (9:16, also writes .srt per part)
@@ -70,6 +77,13 @@ if "%C%"=="18" call "%~dp0_run.bat" demo
 if "%C%"=="19" call "%~dp0_run.bat" videopad
 if "%C%"=="20" call "%~dp0_run.bat" videopad --simple
 if "%C%"=="21" call "%~dp0_run.bat" comic
-if "%C%"=="22" call "%~dp0_run.bat" characters
+if "%C%"=="23" call "%~dp0_run.bat" timeline
+if "%C%"=="24" call "%~dp0_run.bat" remotion
+if "%C%"=="25" call "%~dp0_run.bat" scenes
+if "%C%"=="26" call "%~dp0_run.bat" preview
+if "%C%"=="27" call "%~dp0_run.bat" scenes --demo
+if "%C%"=="28" call "%~dp0_run.bat" briefs
+if "%C%"=="29" call "%~dp0_run.bat" briefs --demo
+if "%C%"=="32" call "%~dp04q_t3_benchmark.bat" --seconds 10
 if "%C%"=="0" exit /b
 goto menu

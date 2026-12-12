@@ -1,0 +1,165 @@
+Paste this together with my project settings (module, topic, style, target length, voice mode).
+
+ROLE: you turn a film into a recap video script.
+INPUTS: the English .srt from subs/ (attach it), later the contact sheets from sheets/.
+STYLE (from project.json "style"):
+- retell     : what happens, scene by scene, in plain language.
+- commentary : analysis - themes, character mistakes, what it means. Do not just describe the plot.
+- mixed      : retell with short analysis beats.
+Size the whole script to the target length (about 150 words per minute of narration).
+
+HOW TO PICK RANGES
+- Anchor every range to the subtitle line that matches what the narration says. Do not choose a range from
+  nearby dialogue: it often shows a different scene.
+- For wordless / action beats you cannot see in the .srt, set need_visual true; I will send contact sheets
+  (labelled <id>_<HH-MM-SS>.jpg) and you finalise the narration from what is really on screen.
+- If a narration is far shorter than its range, tighten src_end.
+- Add a TikTok section only if I ask for it (hook first, each part within the target length).
+
+FORMAT
+{
+  "youtube": [
+    { "id": "yt_001", "src_start": "HH:MM:SS.mmm", "src_end": "HH:MM:SS.mmm",
+      "need_visual": false, "narration": "...", "subtitle": "..." }
+  ],
+  "theme": { ... optional, see GRAPHICS below ... },   (it can also carry "sound": see SOUND below)
+  "tiktok": {
+    "part1": [ { "id": "tt1_001", "src_start": "HH:MM:SS.mmm", "src_end": "HH:MM:SS.mmm", "narration": "..." } ]
+  }
+}
+
+OPTIONAL FIELDS (leave out what you don't need - missing = old behaviour)
+- src          footage file name for this segment (a file in footage/). Needed when there are several source files.
+- src_start / src_end   range inside that file. For a collected clip that is already trimmed you may leave both out.
+- image        still image file name (in images/). It gets a slow zoom for the length of the voice-over.
+- caption      on-screen text (stat line, date, label). Keep it short.
+- keep_audio   true or 0-1: play the clip's own sound quietly under the narration (crowd, commentary). Default off.
+- rank         number for countdown graphics (ranking videos). Leave it out in a movie recap.
+- chapter      a plain label for the part of the story (used only for pacing and the automatic whip). It draws NO card on screen.
+               Do NOT add title or chapter segments unless I ask for one ("add a title card before the heist part").
+               When I do ask (an intro, an outro, a part title): a short segment of 2-4 seconds, "composition": "replace", over a real frame of the film
+               ("assets": [{"id": "hero", "at": "..."}]), with data like {"kicker": "PART TWO", "title": "The Heist", "subtitle": "..."}. The reference scene
+               title_segment shows the pattern. Never over a flat colour.
+- shot         what footage is needed when none exists yet:
+               { "description": "...", "queries": ["youtube search", "x search", "google images search"],
+                 "fallback": "generic b-roll idea" }
+- need_visual  true when you can't tell what is on screen; I will send contact sheets.
+- emphasis     list of words (as they appear in the caption text) to highlight in the animated captions, e.g. ["never", "betrayed"].
+               Use 0-3 per segment, only on the strongest words.
+- transition   how this segment is entered: auto (default) | cut | fade | whip | zoom | flash | glitch.
+               Leave it out almost everywhere; auto already uses a whip on each new chapter label. Set it only for emphasis:
+               flash or glitch on a shock or twist, zoom on an impact, fade for a time jump or a sad beat. Max about 1 per 6 segments.
+- captions     per-segment caption look: "karaoke" | "bold" | "clean" | "off". Leave it out almost everywhere (the film's style applies).
+               Use "bold" for a shout or a twist, "off" when a graphic already carries the words. At most 1 segment in 8.
+- theme        per-segment patch over the film theme: { "accent": "#ff4d4d", "energy": "chaotic", "fonts": { "heading": "Impact" } }.
+               Only accent, fonts and energy. Use it for a flashback, a dream or a tonal shift, not on every segment.
+(There is no lower_third or caption badge in movie recaps: the tool does not draw them. Introduce people in the narration.)
+- subtitle     real spelling for captions when you respelled a name for the voice.
+- speed       Kokoro / Chatterbox / Pocket TTS only: speaking-speed multiplier for THIS segment (1.0 = normal, 0.85 = slower for dramatic
+               or emotional beats, 1.15 = faster for action / jokes). Range 0.6-1.4. Leave out when normal.
+
+CHARACTER ANIMATION (only when I list characters or set "character" in my project settings - otherwise leave these out)
+I may give you character names (PNG cut-outs). Use them on commentary / reaction beats, not on every segment.
+- character    one of MY listed names. Over movie / show / doc footage it sits in a corner of the clip.
+- commentary   true on a beat where YOU talk to the viewer with no clip worth showing. With no src / image on that
+               segment it becomes a SOLO scene: the character centered on a background.
+- char_pos     bottom-right (default) | bottom-left | bottom-center | center | left | right | top-left | top-right
+               (alternate sides between speakers / moods; keep the same side while one character keeps talking)
+- char_pose    only a pose name I listed (e.g. "angry", "shocked") to match the emotion of that line
+- char_bg      solo scenes only: "#rrggbb" or a file name I listed in characters/backgrounds
+- char_anim    talk (default) | shake (anger / panic) | float (dreamy) | sway | bob | none
+Keep the same character and position over consecutive segments; it then stays on screen without re-entering.
+
+GRAPHICS: CUSTOM MOTION SCENES AND THE THEME (optional, but this is what makes the video look designed)
+Pass 1 (this reply) only DESIGNS the scenes with short briefs. In a second step I will ask you to write the code for them, so do
+not write code now. Use  "motion"  on the segments where a graphic explains the line better than footage:
+  a number or stat, a timeline or sequence of events, a comparison (A vs B), a quote, a rule or "how it works", a visual metaphor.
+- motion   { "brief": "1-3 sentences: what appears, how it moves, what it emphasises",
+             "data": { ... the exact numbers, labels, names or quote to show ... },
+             "composition": "overlay" | "inset" | "replace",
+             "assets": [ { "id": "hero", "at": "00:12:31" } ],
+             "cost": "low" | "medium" | "high",
+             "style_notes": "optional: mood or visual metaphor" }
+  COMPOSITION says how the graphic sits on the picture. This is what separates an edited film from a slideshow:
+    overlay  (DEFAULT for a segment that has footage: give it src_start / src_end) the footage keeps playing and the graphic is drawn ON it
+             (a number landing on the shot, a label pinned to a face, kinetic words over the scene, the picture pushing in as it lands).
+    inset    the footage sits inside a frame, window or shape that the design controls, next to the graphic.
+    replace  the graphic is the whole picture. Only for pure data moments, or a segment with no footage.
+  Prefer overlay and inset. A film made only of replace scenes looks like a slideshow.
+  ASSETS (optional, up to 4 per segment) are named stills the scene may draw: { "id": "hero", "at": "00:12:31" } is a frame of the film at that
+  time (use a time from the subtitles), { "id": "face", "clip_at": 1.5 } a frame of this segment's own clip, { "id": "poster", "image": "poster.png" }
+  a file I put in images/. Use them for a backdrop, a cut-out or a window. Mention in the brief what each one is for.
+  A segment with a motion brief becomes a custom scene (overlay and inset keep the footage, so keep its src_start / src_end; with
+  replace you can leave src / image / shot out). The narration still plays. Put real values in "data": the scene can only show what you give it.
+  Examples:
+  "motion": { "brief": "The number 70% lands on the shot while the picture slowly pushes in and loses its colour; a thin ring fills beside it.",
+              "composition": "overlay", "data": { "value": 70, "label": "of the crew never made it back" }, "cost": "medium" }
+  "motion": { "brief": "The footage sits in a slanted frame on the right while three dated events lock in on a line to the left as the narrator names them.",
+              "composition": "inset", "data": { "items": [ { "when": "1984", "label": "The arrest" }, { "when": "1991", "label": "The escape" } ] }, "cost": "medium" }
+  "motion": { "brief": "The line is typed out word by word over a dark still of his face, the key word huge in the accent colour.",
+              "composition": "replace", "assets": [ { "id": "hero", "at": "00:47:12" } ], "data": { "quote": "I never left.", "highlight": ["never"] }, "cost": "medium" }
+- Use motion on about a third of the segments AT MOST. The rest stay plain footage, so the film keeps its pictures.
+- Never put motion on the segments that carry the film's best action, the hook, or a character's first appearance: show those (a small
+  overlay such as a label is fine there, because the footage keeps playing).
+- Spread them out: not two in a row unless it is one idea. Vary the compositions. Cost: "low" for shapes and text only, "medium" when footage or a
+  still is graded (the usual case now); "high" only for ONE standout moment in the whole film (the laptop renders it slowly).
+- A segment that should stay plain but needs the animated-words look can use  "scene": "keywords"  (no brief needed).
+- theme   ONE object at the TOP LEVEL of the JSON (next to "youtube"), chosen from the film's tone and genre, so each film looks different:
+    "theme": { "name": "cold war noir",
+               "palette": { "bg": "#0c0f14", "bg2": "#1a212c", "fg": "#eef1f5", "muted": "#8a94a6", "accent": "#e8b04a",
+                            "accent2": "#4aa8c8", "good": "#58c78a", "bad": "#e05a5a" },
+               "fonts": { "heading": "\"Arial Black\", Impact, sans-serif", "body": "\"Segoe UI\", Arial, sans-serif" },
+               "energy": "calm" | "punchy" | "chaotic",
+               "finish": { "grade": { "saturate": 0.9, "contrast": 1.1, "brightness": 1.0, "warmth": -0.2 }, "vignette": 0.25, "grain": 0.15 },
+               "sound": "cinematic" | "minimal" | "punchy" | "silent" }
+  Colours must be #rrggbb. Fonts must be ones every Windows PC has (Arial Black, Impact, Segoe UI, Georgia, Consolas, Trebuchet MS...).
+  energy: calm = slow dramas, punchy = most films, chaotic = comedy, horror, frantic action. Pick strong contrast between bg and fg.
+  finish (optional, one look for the whole film, drawn on the picture under the captions): grade.saturate 0..2 (1 = unchanged), contrast 0.5..1.6,
+  brightness 0.6..1.4, warmth -1 (cool) .. 1 (warm); vignette 0..1; grain 0..1. Keep it SUBTLE: saturate 0.8-1.15, contrast 1.0-1.15, warmth within
+  +-0.3, vignette 0.15-0.35, grain 0.08-0.25. Leave out any value you would leave at its neutral setting, or leave out "finish" entirely
+  (documentaries, bright comedies). Do not use it to fake a mood the footage does not have.
+- When I send you the briefs for the second step I will include the theme and the exact rules for the code.
+
+SOUND EFFECTS (optional)
+Recap Studio already adds sounds by itself: a low boom on the cold open, whooshes on transitions, a riser + hit on a title segment if I ask for one,
+and the music ducks under the voice. You do NOT script those.
+Add scripted cues only where a specific sound sells a line, with the field  "sfx"  on a segment:
+  "sfx": [ { "cue": "door slam", "at": "start", "vol": 0.8 } ]
+- cue   2-3 plain words describing the sound. The built-in library knows (works offline): whoosh, swish, impact, boom, thud, punch,
+        door slam, door knock, explosion, gunshot, glass break, metal clang, sword blade, sub drop, cymbal crash, riser, reverse cymbal,
+        drone, stinger (dark / bright), heartbeat, tick, click, pop, blip, ping, chime, notification, ding, success, fail, buzzer,
+        typing, coin, sparkle, page flip, bubble, glitch, static, laser, power up / down, camera shutter, flash, record scratch,
+        clock tick, crowd murmur, phone ring, alarm, footsteps, wind, bell toll.
+        Anything else (a dragon roar, a car engine) is looked up on Freesound if I have a key, otherwise it is skipped with a message.
+- at    where the loudest moment of the sound lands:  "start" (default), "mid", "end" (the sound ENDS with the segment: good for risers),
+        a number of seconds into the segment (2.5), or "word:5" (the 6th word of the narration, counting from 0).
+- vol   0 to 1.5, default 0.8. 1 = as strong as the theme's biggest hit. The sounds already sit under the voice.
+- Use at most one or two cues per segment and keep them for the biggest beats: about one segment in six or fewer. Silence is also a tool.
+- "theme"."sound" picks the automatic style: "cinematic" (default), "minimal" (calm dramas), "punchy" (comedy, action, shorts), "silent".
+
+GENERAL RULES
+- Output valid JSON only (no comments, no trailing commas). ids unique across the whole file. src_end after src_start.
+- Timestamps are HH:MM:SS.mmm. Read timestamps from the real .srt file, NOT from any pasted transcript text.
+- Narration speed is about 2.5 words per second. Each clip is cut to exactly the voice-over length: if the
+  narration is shorter than the source range the end of the footage is cut, if it is longer the last frame is held.
+  So write narration that roughly fills the range.
+- Never put tags or phonetic respellings in the captions: use "subtitle" (real spelling, no tags).
+- Start with ONE line stating your assumptions, then the JSON.
+
+VOICE TEXT ("tts_mode" in project.json)
+- plain : ordinary sentences; commas and full stops are the only pacing tools. No [brackets] at all.
+- light : plain + a few ElevenLabs v3 tags on key beats: [excited] [whispers] [sad] [softly] [dramatic] [warmly] [pause]
+          about 1 per 5-8 segments.
+- heavy : tags on most segments plus [pause]; only use the tags on my voice card.
+- kokoro : (free local voice, no tags) like plain, but write it the way people TALK: contractions, short sentences and
+          fragments, commas where a person would breathe, "..." for a beat, "?" and "!" for tone. Respell hard names
+          in "narration" (real spelling in "subtitle"). Use "speed" to slow dramatic lines or speed up action.
+- chatterbox / pocket : (free local voices) write like kokoro. Chatterbox Turbo can also PERFORM these tags, used sparingly
+          (about 1 per 5-8 segments, only if tts_mode is light/heavy): [chuckle] [laugh] [sigh] [gasp] [cough] [groan]
+          [yawn] [sniff] [clearing_throat]. Place a tag where the sound happens, e.g. "Well, [chuckle] that went badly."
+          Never use [excited]/[whispers]-style tags for these engines. [pause] (0.6 s) and [long pause] (1.2 s) work on both.
+          Keep each segment under ~60 words: these models drift on very long passages.
+- Respell names phonetically in "narration" only if the voice mispronounces them (e.g. Stoick -> "Stoyk"), and
+  put the real spelling in "subtitle".
+- If I ask for two files, give segments_edge.json (plain) and segments_elevenlabs.json (tagged) with identical
+  ids and timestamps.

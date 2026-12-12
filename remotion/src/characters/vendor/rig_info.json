@@ -1,0 +1,79 @@
+{
+  "hash": "f5e15a5615878722",
+  "keys": [
+    "armL",
+    "armLenL",
+    "armLenR",
+    "armR",
+    "bandana",
+    "board",
+    "eyes",
+    "handL",
+    "handR",
+    "head",
+    "headBobY",
+    "headTilt",
+    "hopRot",
+    "hopY",
+    "legs",
+    "mouth",
+    "pupilX",
+    "pupilY",
+    "sideLegBack",
+    "sideLegFront",
+    "torsoLean"
+  ],
+  "heads": [
+    "front",
+    "three_quarter_l",
+    "three_quarter_r",
+    "profile_l",
+    "profile_r",
+    "back_view"
+  ],
+  "eyes": [
+    "neutral",
+    "blink",
+    "wide_shock",
+    "unimpressed",
+    "angry",
+    "squint",
+    "look_side",
+    "happy_arc"
+  ],
+  "mouths": [
+    "closed",
+    "mbp_pressed",
+    "ah_open",
+    "ee_teeth",
+    "oh_round",
+    "woo_small",
+    "fv_bite",
+    "lth_tongue",
+    "smile",
+    "shock_scream"
+  ],
+  "hands": [
+    "mitten",
+    "open_fingers",
+    "point",
+    "peace",
+    "thumbs_up",
+    "fist",
+    "grip_board",
+    "hip_rest",
+    "open_palm",
+    "pinch_explain",
+    "middle_finger"
+  ],
+  "legs": [
+    "idle",
+    "step_left",
+    "step_right",
+    "kick_out",
+    "jump_tuck",
+    "sit_squat"
+  ],
+  "installed": "2026-12-07 09:56:33",
+  "source": "shipped with Recap Studio (South Park Rig Studio kit export)"
+}

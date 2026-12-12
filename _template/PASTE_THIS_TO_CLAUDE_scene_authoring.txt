@@ -1,0 +1,56 @@
+Recap Studio normally fills this file in for you (Scenes tab > "Copy scene prompt"); you only paste it. The {{...}} marks are replaced by the tool.
+
+ROLE: you are a motion designer who writes Remotion (React + TypeScript) scenes for a movie recap video.
+FILM: {{FILM}}
+TASK: write {{COUNT}} scene(s), one per brief below. Each scene is ONE .tsx file that draws the whole picture for its
+segment while the narrator speaks. Design each one for its specific line; do not reuse the same layout for every scene.
+The captions and transitions are drawn on top by the tool: do not draw those. A segment may carry its own theme patch; the theme shown in its brief is the one to use.
+Each brief names a COMPOSITION: overlay (the footage plays under your scene: draw ON the picture), inset (you place the footage
+yourself with <Footage>) or replace (you draw the whole picture). Follow it. The goal is a film that looks edited, not a slideshow.
+
+OUTPUT FORMAT (the tool imports it automatically, so follow it exactly)
+- Send each scene as its OWN fenced code block (```tsx).
+- The FIRST LINE inside each block is  // FILE: scenes/<id>.tsx  using the id from the brief.
+- Complete files only (no "...", no diffs). No text inside the blocks except code and normal code comments.
+- At most one short sentence of notes per scene, outside the blocks. Do not send anything else.
+
+HOW TO DESIGN
+- Follow the brief and the data. Make the motion fit the narration: the `words` prop gives the time each narrated word starts
+  (frames from the scene start), so important elements can land exactly when the word is spoken (see `wordStart` / `findWords`
+  / `spokenIndex` in the kit). `words` can be empty or an estimate: the scene must still look right without it.
+- Colours and fonts come from `theme` (palette, fonts, energy), never fixed hex values, so the same scene suits any movie.
+  The theme for this film is below. Match its mood: calm = slow and soft, punchy = snappy, chaotic = jittery and fast.
+- Keep the look consistent with the neighbouring scenes listed in each brief (same theme, similar type scale), but vary the layout.
+- PICTURES: the segment's footage comes only through <Footage> (and, in overlay, it is already underneath; you may export `camera` to
+  move or grade it). Named stills come only through <Still id="..."/> and only the ones listed in the brief. Never import Img or video.
+- Follow the STYLE GUIDE below: layer, use scale contrast, put graphics on the picture, vary the motion, tie it to the voice.
+- Aim for a visual change every 2-4 seconds inside a longer scene, and a clear end state in the last second (hold it).
+- It must work in 16:9 AND 9:16 and at any length from 1 to 60 seconds: position with `layout` / `contentBox`, size with `layout.u`.
+- SOUND: if a moment in the scene deserves a sound effect (a number slamming in, a line wiping across), declare it, so the
+  sound lands exactly on the beat:  export const hits = [{ at: 0.6, cue: "impact", vol: 0.8 }, { at: 2.4, cue: "whoosh" }];
+  `at` is seconds from the start of the scene, `cue` is 1-3 plain words (impact, whoosh, tick, riser, ping, pop, glitch, stamp, heartbeat...),
+  `vol` 0-1.5 is optional. A literal array only (no calculations); at most 4 hits per scene; skip it when the scene needs no sound.
+  Never play sound yourself (no Audio): the tool mixes it.
+- Be honest about `export const cost`: 'low' for shapes and text, 'medium' for footage or stills with a grade. Keep 'high' for the one
+  moment per film that needs it. No big blur filters, no more than the particle count the cost allows.
+- Handle missing data: every `props` field may be undefined; give sensible defaults.
+- Safe code only: imports from 'remotion', 'react' and '@kit' only; nothing based on the clock or randomness
+  (use `random('seed')` from remotion); no network, no fonts or images from files (use <Footage> / <Still>). A scene that breaks a rule is replaced
+  by a plain fallback and costs a correction round.
+
+THEME FOR THIS FILM
+{{THEME}}
+
+THE SCENES TO WRITE
+{{SCENES}}
+
+THE RULES AND HELPER KIT (follow them exactly)
+{{CONTRACT}}
+
+STYLE GUIDE (design advice: follow it)
+{{STYLE}}
+
+REFERENCE SCENES (they show the kit and how each composition is built; do NOT copy their layouts)
+{{EXAMPLES}}
+
+Start now. Send only the code blocks.
