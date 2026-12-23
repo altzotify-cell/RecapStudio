@@ -171,9 +171,10 @@ def build_screen_clip(rc, edit, root, cache, pc, W, H, fps, clips_dir, log=print
     info = rc.probe_media(full)
     if not info["dur"]:
         info["dur"] = float(src.get("dur") or 0)
-    key = "%s|svid|%s|%.3f|%d|%.4f|%s|%dx%d" % (CACHE_VERSION, sig, v_in, frames, sp, fps, W, H)
+    fit_mode = "blur-fill" if H > W else "fill"
+    key = "%s|svid|%s|%.3f|%d|%.4f|%s|%dx%d%s" % (CACHE_VERSION, sig, v_in, frames, sp, fps, W, H, ("|" + fit_mode if H > W else ""))
     if not cache.fresh(pc["id"] + "#s", key, out):
-        C._video_clip(rc, full, info, {"in": v_in, "speed": sp}, frames, fps, W, H, "fill", out)
+        C._video_clip(rc, full, info, {"in": v_in, "speed": sp}, frames, fps, W, H, fit_mode, out)
         cache.set(pc["id"] + "#s", key)
         return out, "rendered"
     return out, "cached"

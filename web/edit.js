@@ -92,7 +92,8 @@
       h += "</table>";
     }
     if (D.problems.length) h += '<div class="warn" style="margin-top:8px"><b>Fix before building:</b><ul style="margin:4px 0 0 18px">' + D.problems.map((p) => "<li>" + esc(p) + "</li>").join("") + "</ul></div>";
-    h += '<div style="margin-top:10px"><button class="btn primary" id="edBuild"' + (D.items.length && !D.problems.length ? "" : " disabled") + ">Build film from edit</button> " +
+    h += '<div style="margin-top:10px"><button class="btn primary" id="edBuild"' + (D.items.length && !D.problems.length ? "" : " disabled") + '>Build film from edit</button> ' +
+      '<button class="btn" id="edBuild9"' + (D.items.length && !D.problems.length ? "" : " disabled") + ' title="Builds timeline_9x16.json (1080x1920) without touching 16:9 timeline.json">Build 9:16 film</button> ' +
       (D.film_built ? (D.film_stale ? '<span class="badge amber">film is behind the edit</span>' : '<span class="badge">film is up to date</span>') : '<span class="muted">not built yet</span>') +
       ' <span class="muted">then use Run steps → Render, or the preview pane.</span></div>' +
       '<div style="margin-top:8px"><button class="btn" id="edXml"' + (D.items.length && !D.problems.length ? "" : " disabled") + '>Premiere XML</button> <button class="btn" id="edVpj"' + (D.items.length && !D.problems.length ? "" : " disabled") +
@@ -552,8 +553,9 @@
     if (lk) lk.onchange = () => act({ action: "set_captions", look: lk.value });
     const nk = q("#edNewKind");
     if (nk) { nk.onchange = newFields; newFields(); q("#edNewAdd").onclick = () => act({ action: "add_track_item", op: newOp() }); }
-    const bb = q("#edBuild");
+    const bb = q("#edBuild"), bb9 = q("#edBuild9");
     if (bb) bb.onclick = () => startJob("edit", {}, "Build film from edit");
+    if (bb9) bb9.onclick = () => startJob("edit", { portrait: true }, "Build 9:16 film from edit");
     const xb = q("#edXml"), vb = q("#edVpj");
     if (xb) xb.onclick = () => startJob("edit_premiere", {}, "Premiere XML of the edit");
     if (vb) vb.onclick = () => startJob("edit_videopad", {}, "VideoPad project of the edit");

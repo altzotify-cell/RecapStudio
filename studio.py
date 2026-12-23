@@ -406,7 +406,7 @@ def engine_is_current(name):
             and "def find_all_videos" in txt and "def step_comic" in txt)
 
 
-ENGINE_MODULES = ("module_presets.py", "timeline.py", "scenes.py", "sceneassets.py", "wordtimes.py", "authoring.py", "packs.py", "sheets_scenes.py", "revisions.py", "sfx.py", "sfx_cues.py", "sound_pass.py", "r7_bench.py", "r7_cache.py", "caption_preview.py", "pronounce.py", "captions_export.py", "render_presets.py", "r7_budget.py", "r7_theme.py", "portrait_layouts.py", "preview_build.py", "motion_plates.py", "mixpreview.py", "character_kit.py", "character_perf.py", "character_actions.py", "character_pass.py", "character_sheet.py", "character_preview.py", "ass_captions.py", "edit_schema.py", "edit_sources.py", "edit_revisions.py", "edit_compile.py", "edit_tracks.py", "edit_trackops.py", "edit_export.py", "edit_ops.py", "edit_pass.py", "edit_suggest.py", "edit_sheets.py", "edit_voice.py", "freestyle_brief.py", "edit_timeline.py", "edit_timeline_ops.py", "edit_undo.py", "freestyle.py")
+ENGINE_MODULES = ("module_presets.py", "timeline.py", "scenes.py", "sceneassets.py", "wordtimes.py", "authoring.py", "packs.py", "sheets_scenes.py", "revisions.py", "sfx.py", "sfx_cues.py", "sound_pass.py", "r7_bench.py", "r7_cache.py", "caption_preview.py", "pronounce.py", "captions_export.py", "render_presets.py", "r7_budget.py", "r7_theme.py", "portrait_layouts.py", "preview_build.py", "motion_plates.py", "mixpreview.py", "character_kit.py", "character_perf.py", "character_actions.py", "character_pass.py", "character_sheet.py", "character_preview.py", "ass_captions.py", "edit_schema.py", "edit_sources.py", "edit_revisions.py", "edit_compile.py", "edit_tracks.py", "edit_trackops.py", "edit_export.py", "edit_ops.py", "edit_pass.py", "edit_suggest.py", "edit_sheets.py", "edit_voice.py", "freestyle_brief.py", "freestyle_presets.py", "edit_timeline.py", "edit_timeline_ops.py", "edit_undo.py", "freestyle.py")
 
 
 def sync_engine_files(name):
@@ -1863,6 +1863,8 @@ class Handler(BaseHTTPRequestHandler):
             return serve_file(self, os.path.join(WEB, "edit.js"), "text/javascript; charset=utf-8")
         if path == "/edit_timeline.js":
             return serve_file(self, os.path.join(WEB, "edit_timeline.js"), "text/javascript; charset=utf-8")
+        if path == "/freestyle.js":
+            return serve_file(self, os.path.join(WEB, "freestyle.js"), "text/javascript; charset=utf-8")
         if path == "/sound_cues.js":
             return serve_file(self, os.path.join(WEB, "sound_cues.js"), "text/javascript; charset=utf-8")
         if path.startswith("/api/soundlib/"):

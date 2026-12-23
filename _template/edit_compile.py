@@ -179,9 +179,9 @@ def _replaced_audio(rc, root, edit, pc, row, it, src, sig, v_in, sp, frames, fps
     return orig
 
 
-def build_items(rc, edit, root, fps, W, H, cfgs, log=print, pcs=None):
+def build_items(rc, edit, root, fps, W, H, cfgs, log=print, pcs=None, clips_dir=None):
     """edit.json V1 (+ V2 b-roll, in pieces) -> the item dicts timeline.build_timeline reads (the shape recap.build_items returns)."""
-    clips_dir, audio_dir = os.path.join(root, CLIPS), os.path.join(root, AUDIO)
+    clips_dir, audio_dir = os.path.join(root, clips_dir or CLIPS), os.path.join(root, AUDIO)
     os.makedirs(clips_dir, exist_ok=True)
     os.makedirs(audio_dir, exist_ok=True)
     cache = rc.Cache(os.path.join(clips_dir, "_cache.json"))
@@ -357,7 +357,7 @@ def scene_requests(pcs):
     return out
 
 
-def prepare(rc, edit=None, log=print):
+def prepare(rc, edit=None, log=print, portrait=False):
     """Everything the film and the exports need from the edit: validated edit, placed items, pieces, clip items, words, music bed,
     cue / performance / scene data. Dies (plain message) on problems."""
     root = rc.ROOT
@@ -384,16 +384,23 @@ def prepare(rc, edit=None, log=print):
     if not S.rows(edit):
         rc.die("The edit has nothing on the picture track yet. Add a source and put it in the edit (Edit tab).")
     fps = int(edit.get("fps") or rc.FPS)
-    W, H = rc.WIDTH, rc.HEIGHT
+    if portrait:
+        import timeline
+        ps = timeline.portrait_settings(rc.CFG)
+        W, H = ps["width"], ps["height"]
+        cdir = CLIPS + "_9x16"
+    else:
+        W, H = rc.WIDTH, rc.HEIGHT
+        cdir = CLIPS
     pl = T.place(edit, root, fps)
     pcs = T.pieces(edit, pl, fps)
     for n in pl.notes:
         log("[i] " + n)
     log("Building %d item(s) in %d piece(s) at %dx%d %dfps from edit/edit.json (revision %s)..." % (len(S.rows(edit)), len(pcs), W, H, fps, edit.get("rev", 0)))
-    items, words = build_items(rc, edit, root, fps, W, H, cfgs, log, pcs)
+    items, words = build_items(rc, edit, root, fps, W, H, cfgs, log, pcs, clips_dir=cdir)
     total = sum(i["frames"] for i in items)
     music = build_music(rc, edit, pl, root, total, fps, log)
-    return {"edit": edit, "fps": fps, "W": W, "H": H, "pl": pl, "pcs": pcs, "items": items, "words": words, "music": music,
+    return {"edit": edit, "fps": fps, "W": W, "H": H, "portrait": bool(portrait), "pl": pl, "pcs": pcs, "items": items, "words": words, "music": music,
             "cues": sfx_cues_for(pl, pcs, fps), "perf": performance_for(pl, pcs, fps), "scenes": scene_requests(pcs), "notes": list(pl.notes)}
 
 
@@ -437,61 +444,66 @@ def _attach_freestyle(rc, tl, items, fps, log=print):
         log("[+] Freestyle: %d part(s) of the film use a screen layout." % n)
 
 
-def compile_edit(rc, edit=None, log=print, prepared=None):
-    """Builds timeline.json from edit/edit.json. -> the timeline dict. Dies (plain message) on problems."""
+def compile_edit(rc, edit=None, log=print, prepared=None, portrait=False):
+    """Builds timeline.json (or timeline_9x16.json when portrait=True) from edit/edit.json. -> the timeline dict."""
     import timeline
     import scenes
     import finish
     import sfx
     import character_perf
     root = rc.ROOT
-    P = prepared or prepare(rc, edit, log)
+    P = prepared or prepare(rc, edit, log, portrait=portrait)
+    portrait = bool(P.get("portrait", portrait))
     edit, fps, W, H, pcs, items = P["edit"], P["fps"], P["W"], P["H"], P["pcs"], P["items"]
     style = timeline.style_from_cfg(rc)
-    tl = timeline.build_timeline(rc, items, P["music"], fps, W, H, P["words"], style)
-    tl["source"] = {"platform": "edit", "part": "edit rev %s" % edit.get("rev", 0)}
-    _attach_freestyle(rc, tl, items, fps, log)
-    tl["edit"] = {"rev": edit.get("rev", 0), "items": [r["item"]["id"] for r in S.rows(edit)], "pieces": [p["id"] for p in pcs]}
-    segs_by_id = {i["id"]: P["scenes"].get(i["id"], {}) for i in items}
-    text_of = {i["id"]: i["text"] for i in items}
-    seg_list = [{"id": pid, "narration": text_of.get(pid, ""), "motion": v["motion"]} for pid, v in P["scenes"].items()]
-    with open(os.path.join(root, "edit", "scene_segments.json"), "w", encoding="utf-8") as f:
-        json.dump(seg_list, f, indent=2)
-    _use_edit_scenes(rc, bool(P["scenes"]), log)
-    try:
-        scenes.resolve(rc, tl, segs_by_id, "check", assets={})
-    except Exception as e:                                   # never block the film
-        log("[!] Scenes were skipped: %s" % e)
-    try:
-        tl["sfx"] = []
-        sfx.apply(rc.ROOT, rc.studio_base(), tl, segs_by_id, rc.CFG, sfx.load_theme_json(rc.ROOT), cues_data=P["cues"])
-    except Exception as e:
-        tl["sfx"] = []
-        log("[i] Sound effects were skipped: %s" % e)
-    if P["perf"]:
+    # Only redirect to timeline_9x16.json when not already redirected by preview_build.py
+    use_9x16_paths = portrait and timeline.TIMELINE_FILE == "timeline.json"
+    with timeline.portrait_paths(rc, use_9x16_paths):
+        tl = timeline.build_timeline(rc, items, P["music"], fps, W, H, P["words"], style)
+        tl["source"] = {"platform": "edit", "part": ("edit 9:16 rev %s" if portrait else "edit rev %s") % edit.get("rev", 0)}
+        _attach_freestyle(rc, tl, items, fps, log)
+        tl["edit"] = {"rev": edit.get("rev", 0), "items": [r["item"]["id"] for r in S.rows(edit)], "pieces": [p["id"] for p in pcs], "portrait": portrait}
+        segs_by_id = {i["id"]: P["scenes"].get(i["id"], {}) for i in items}
+        text_of = {i["id"]: i["text"] for i in items}
+        seg_list = [{"id": pid, "narration": text_of.get(pid, ""), "motion": v["motion"]} for pid, v in P["scenes"].items()]
+        with open(os.path.join(root, "edit", "scene_segments.json"), "w", encoding="utf-8") as f:
+            json.dump(seg_list, f, indent=2)
+        _use_edit_scenes(rc, bool(P["scenes"]), log)
         try:
-            for m in character_perf.attach(rc.ROOT, os.path.join(rc.ROOT, timeline.PUBLIC_DIR), rc.CFG, tl, perf=P["perf"]):
-                log("[!] " + m)
-            if not (tl.get("rigCharacters") or {}).get("defs"):
-                log("[i] The edit has character items, but no character is drawn (switch rig characters on in Settings and import one in the Characters tab).")
+            scenes.resolve(rc, tl, segs_by_id, "check", assets={})
+        except Exception as e:                                   # never block the film
+            log("[!] Scenes were skipped: %s" % e)
+        try:
+            tl["sfx"] = []
+            sfx.apply(rc.ROOT, rc.studio_base(), tl, segs_by_id, rc.CFG, sfx.load_theme_json(rc.ROOT), cues_data=P["cues"])
         except Exception as e:
-            log("[i] Characters were skipped: %s" % e)
-    tl["finish"], msgs = finish.prepare(rc.ROOT, os.path.join(rc.ROOT, timeline.PUBLIC_DIR), sfx.load_theme_json(rc.ROOT))
-    for m in msgs:
-        log("[!] " + m)
-    timeline.write_timeline(tl)
-    problems = timeline.validate_timeline(rc, tl)
-    secs = tl["totalFrames"] / float(tl["fps"])
-    log("\n[+] timeline.json: %d segments, %d frames (%.1fs at %dfps, %dx%d)" % (len(tl["segments"]), tl["totalFrames"], secs, tl["fps"], W, H))
-    if problems:
-        log("[!] The timeline has problems (paste this to Claude):")
-        for p in problems[:25]:
-            log("    - " + p)
-        rc.die("Fix the problems above, then build again.")
-    log("[+] Timeline check passed: every file exists and every clip matches its frame count.")
+            tl["sfx"] = []
+            log("[i] Sound effects were skipped: %s" % e)
+        if P["perf"]:
+            try:
+                for m in character_perf.attach(rc.ROOT, os.path.join(rc.ROOT, timeline.PUBLIC_DIR), rc.CFG, tl, perf=P["perf"]):
+                    log("[!] " + m)
+                if not (tl.get("rigCharacters") or {}).get("defs"):
+                    log("[i] The edit has character items, but no character is drawn (switch rig characters on in Settings and import one in the Characters tab).")
+            except Exception as e:
+                log("[i] Characters were skipped: %s" % e)
+        tl["finish"], msgs = finish.prepare(rc.ROOT, os.path.join(rc.ROOT, timeline.PUBLIC_DIR), sfx.load_theme_json(rc.ROOT))
+        for m in msgs:
+            log("[!] " + m)
+        timeline.write_timeline(tl)
+        problems = timeline.validate_timeline(rc, tl)
+        secs = tl["totalFrames"] / float(tl["fps"])
+        log("\n[+] %s: %d segments, %d frames (%.1fs at %dfps, %dx%d)" % (timeline.TIMELINE_FILE, len(tl["segments"]), tl["totalFrames"], secs, tl["fps"], W, H))
+        if problems:
+            log("[!] The timeline has problems (paste this to Claude):")
+            for p in problems[:25]:
+                log("    - " + p)
+            rc.die("Fix the problems above, then build again.")
+        log("[+] Timeline check passed: every file exists and every clip matches its frame count.")
     return tl
 
 
 def step_edit(rc, args):
-    compile_edit(rc)
+    portrait = bool(getattr(args, "portrait", False))
+    compile_edit(rc, portrait=portrait)
     print("Next: 'Render with Remotion' (or the live preview).")

@@ -231,8 +231,15 @@ def build(rc, args):
     cfg = settings(rc.CFG)
     if not cfg["enabled"]:
         rc.die("The live preview is switched off (config.json preview.enabled = false).")
-    if _edit_active(rc):                               # F3: with the Edit module on, the pane plays the edit (real voice, nothing estimated)
-        return build_edit(rc, cfg)
+    if _edit_active(rc):                               # F3 / G3: with the Edit module on, the pane plays the edit (16:9 or 9:16)
+        portrait = getattr(args, "source", "") == "tiktok" or bool(getattr(args, "portrait", False))
+        if not portrait:
+            try:
+                import freestyle_presets as FP
+                portrait = FP.settings(rc.CFG)["aspect"] == "9:16"
+            except Exception:
+                pass
+        return build_edit(rc, cfg, portrait=portrait)
     data = rc.load_data(rc.find_json(getattr(args, "json", None)))
     praw = rc.CFG.get("preview") if isinstance(rc.CFG.get("preview"), dict) else {}
     pargs0 = _Args(getattr(args, "json", None), cfg["clip_scale"], None,
@@ -294,8 +301,8 @@ def _edit_active(rc):
         return False
 
 
-def build_edit(rc, cfg):
-    """F3: the preview of an edit = the edit compiled into the preview folders (its clips and voice are the real ones, so nothing is estimated)."""
+def build_edit(rc, cfg, portrait=False):
+    """F3 / G3: the preview of an edit = the edit compiled into the preview folders (16:9 or 9:16; real voice, nothing estimated)."""
     import timeline
     import sceneassets
     import sfx
@@ -305,7 +312,7 @@ def build_edit(rc, cfg):
     for d in (TRIM, CLIPS):
         os.makedirs(os.path.join(rc.ROOT, d), exist_ok=True)
     with _redirected(rc, timeline, sceneassets, sfx):
-        tl = edit_compile.compile_edit(rc, log=lambda m: print("[preview] " + str(m).lstrip()))
+        tl = edit_compile.compile_edit(rc, log=lambda m: print("[preview] " + str(m).lstrip()), portrait=portrait)
     if not cfg["finish"]:
         tl["finish"] = None
     tl["preview"] = {"estimated": [], "built": time.strftime("%Y-%m-%d %H:%M:%S")}

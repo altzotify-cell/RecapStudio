@@ -59,7 +59,13 @@
   "edit": {
     "enabled": false,
     "fit": "blur-fill",
-    "image_seconds": 4.0
+    "image_seconds": 4.0,
+    "freestyle": {
+      "enabled": true,
+      "mode": "brief_first",
+      "aspect": "16:9",
+      "preset": ""
+    }
   },
   "captions": {
     "enabled": true,

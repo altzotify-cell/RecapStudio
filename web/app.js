@@ -294,6 +294,7 @@ function renderTab() {
   else if (state.tab === "characters") renderCharacters(c);
   else if (state.tab === "sound") renderSound(c);
   else if (state.tab === "edit") renderEdit(c);
+  else if (state.tab === "freestyle") (window.freestyleMount ? window.freestyleMount(c) : (c.innerHTML = '<p class="muted">Freestyle module not loaded.</p>'));
   else if (state.tab === "voice") renderVoice(c);
   else if (state.tab === "outputs") renderOutputs(c);
   else if (state.tab === "settings") renderSettings(c);

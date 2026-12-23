@@ -18,6 +18,7 @@ import edit_timeline_ops as TO
 import edit_undo as UN
 import edit_voice as V
 import freestyle_brief as FB
+import freestyle_presets as FP
 
 
 def _cfg_path(d):
@@ -123,7 +124,7 @@ def view(d):
             "revisions": list(reversed(rev["entries"][-30:])), "llm_seen": rev.get("llm_seen", 0),
             "need_sheets": need, "roles": list(FS.ROLES), "layouts": list(FS.LAYOUTS), "shapes": list(FS.SHAPES), "corners": list(FS.CORNERS),
             "changes_block": R.prompt_block(d, locked), "film_built": built, "film_stale": bool(built and stale),
-            "brief": FB.view(d, cfg)}
+            "brief": FB.view(d, cfg), "freestyle": FP.view(d, cfg)}
 
 
 def timeline(d):
@@ -253,6 +254,27 @@ def update(d, body):
         return out
     if isinstance(act, str) and act.startswith("brief_"):          # G2: Freestyle brief-first (freestyle_brief.py)
         return _brief(d, act, body, fps)
+    if act == "fs_preset":                                         # G3: Freestyle presets & start screen
+        r = FP.apply_preset(d, body.get("preset"), bool(body.get("overwrite_brief")))
+        if r.get("error"):
+            return r
+        out = view(d)
+        out.update({"ok": True, "fs_report": r})
+        return out
+    if act == "fs_mode":
+        r = FP.set_mode(d, body.get("mode"))
+        if r.get("error"):
+            return r
+        out = view(d)
+        out.update({"ok": True, "fs_report": r})
+        return out
+    if act == "fs_aspect":
+        r = FP.set_aspect(d, body.get("aspect"))
+        if r.get("error"):
+            return r
+        out = view(d)
+        out.update({"ok": True, "fs_report": r})
+        return out
     if act == "scan":
         added, msgs = ES.scan(d, fps)
         return {"ok": True, "added": [s["id"] for s in added], "messages": msgs}
