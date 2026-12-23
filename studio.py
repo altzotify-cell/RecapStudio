@@ -406,7 +406,7 @@ def engine_is_current(name):
             and "def find_all_videos" in txt and "def step_comic" in txt)
 
 
-ENGINE_MODULES = ("module_presets.py", "timeline.py", "scenes.py", "sceneassets.py", "wordtimes.py", "authoring.py", "packs.py", "sheets_scenes.py", "revisions.py", "sfx.py", "sfx_cues.py", "sound_pass.py", "r7_bench.py", "r7_cache.py", "caption_preview.py", "pronounce.py", "captions_export.py", "render_presets.py", "r7_budget.py", "r7_theme.py", "portrait_layouts.py", "preview_build.py", "motion_plates.py", "mixpreview.py", "character_kit.py", "character_perf.py", "character_actions.py", "character_pass.py", "character_sheet.py", "character_preview.py", "ass_captions.py")
+ENGINE_MODULES = ("module_presets.py", "timeline.py", "scenes.py", "sceneassets.py", "wordtimes.py", "authoring.py", "packs.py", "sheets_scenes.py", "revisions.py", "sfx.py", "sfx_cues.py", "sound_pass.py", "r7_bench.py", "r7_cache.py", "caption_preview.py", "pronounce.py", "captions_export.py", "render_presets.py", "r7_budget.py", "r7_theme.py", "portrait_layouts.py", "preview_build.py", "motion_plates.py", "mixpreview.py", "character_kit.py", "character_perf.py", "character_actions.py", "character_pass.py", "character_sheet.py", "character_preview.py", "ass_captions.py", "edit_schema.py", "edit_sources.py", "edit_revisions.py", "edit_compile.py", "edit_tracks.py", "edit_trackops.py", "edit_export.py", "edit_ops.py", "edit_pass.py", "edit_suggest.py", "edit_sheets.py", "edit_voice.py", "freestyle_brief.py", "edit_timeline.py", "edit_timeline_ops.py", "edit_undo.py", "freestyle.py")
 
 
 def sync_engine_files(name):
@@ -1042,6 +1042,14 @@ def _cues_snapshot(d, label):
     write_json(p, stack[-30:])
 
 
+def edit_api_module():
+    """F1: the Edit tab's backend (_template/edit_api.py)."""
+    if TEMPLATE not in sys.path:
+        sys.path.insert(0, TEMPLATE)
+    import edit_api
+    return edit_api
+
+
 def soundcues_view(name):
     """What the cue editor shows: segments (text, length, words), their cues, the placement result of the last timeline build,
     and the warnings (cues that exist but do not play)."""
@@ -1274,7 +1282,7 @@ STEP_LABELS = {"init": "Project setup", "subs": "Extract subtitles", "index": "I
                "timeline": "Build timeline.json", "remotion": "Render with Remotion",
                "scenes": "Check scenes", "preview": "Preview scenes", "briefs": "Scene prompt", "sfx": "Update film sound", "r7_cache": "Cached render (plate cache)",
                "scenesheet": "Contact sheets of the scenes",
-               "caption_preview": "Caption preview", "captions_export": "Export SRT / VTT", "preview_tl": "Refresh preview", "motion_plates": "Export motion plates", "character_sheet": "Check rig characters", "character_preview": "Preview segment characters"}
+               "caption_preview": "Caption preview", "captions_export": "Export SRT / VTT", "preview_tl": "Refresh preview", "edit": "Build film from edit", "edit_premiere": "Premiere XML of the edit", "edit_videopad": "VideoPad project of the edit", "edit_words": "Time the words (Whisper)", "edit_sheets": "Contact sheets of the edit", "edit_voice": "Make replacement voices", "brief_collect": "Download a picture for a shot", "motion_plates": "Export motion plates", "character_sheet": "Check rig characters", "character_preview": "Preview segment characters"}
 _RENDER_LINE = re.compile(r"^\s*(Rendered|Encoded|Stitched)\s+\d+/\d+")
 _RENDER_PROG = re.compile(r"^\s*(Rendered|Encoded|Stitched)\s+(\d+)/(\d+)")
 _RENDER_WORD = {"Rendered": "frames rendered", "Encoded": "frames encoded", "Stitched": "frames stitched"}
@@ -1752,6 +1760,10 @@ class Handler(BaseHTTPRequestHandler):
             return serve_file(self, os.path.join(WEB, "preview.js"), "text/javascript; charset=utf-8")
         if path == "/sounds.js":
             return serve_file(self, os.path.join(WEB, "sounds.js"), "text/javascript; charset=utf-8")
+        if path == "/edit.js":
+            return serve_file(self, os.path.join(WEB, "edit.js"), "text/javascript; charset=utf-8")
+        if path == "/edit_timeline.js":
+            return serve_file(self, os.path.join(WEB, "edit_timeline.js"), "text/javascript; charset=utf-8")
         if path == "/sound_cues.js":
             return serve_file(self, os.path.join(WEB, "sound_cues.js"), "text/javascript; charset=utf-8")
         if path.startswith("/api/soundlib/"):
@@ -1819,6 +1831,18 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r"^/api/projects/([^/]+)/scenes/fixprompt$", path)
         if m:
             return self.api_scenes_fixprompt(m.group(1))
+        m = re.match(r"^/api/projects/([^/]+)/edit$", path)
+        if m:
+            if not self.require_project(m.group(1)):
+                return
+            EA = edit_api_module()
+            if q1(qs, "timeline", ""):
+                res = EA.timeline(project_dir(m.group(1)))
+                return self.send_json(res, 400 if res.get("error") else 200)
+            if q1(qs, "transcript", ""):
+                res = EA.transcript(project_dir(m.group(1)), q1(qs, "transcript", ""))
+                return self.send_json(res, 400 if res.get("error") else 200)
+            return self.send_json(EA.view(project_dir(m.group(1))))
         m = re.match(r"^/api/projects/([^/]+)/soundcues$", path)
         if m:
             if not self.require_project(m.group(1)):
@@ -1934,6 +1958,12 @@ class Handler(BaseHTTPRequestHandler):
             if not self.require_project(m.group(1)):
                 return
             res = rigchars_update(m.group(1), self.read_json_body())
+            return self.send_json(res, 400 if res.get("error") else 200)
+        m = re.match(r"^/api/projects/([^/]+)/edit$", path)
+        if m:
+            if not self.require_project(m.group(1)):
+                return
+            res = edit_api_module().update(project_dir(m.group(1)), self.read_json_body())
             return self.send_json(res, 400 if res.get("error") else 200)
         m = re.match(r"^/api/projects/([^/]+)/soundcues$", path)
         if m:
@@ -2480,7 +2510,7 @@ class Handler(BaseHTTPRequestHandler):
             sync_engine_files(name)          # R7: a project made before R7 gets the benchmark module the first time
         if step not in ("init", "subs", "index", "sheets", "comic", "collect", "tts", "review",
                         "premiere", "videopad", "video", "srt", "tiktok", "check", "demo",
-                        "timeline", "remotion", "scenes", "preview", "sfx", "scenesheet", "r7_bench", "r7_cache", "caption_preview", "captions_export", "preview_tl", "motion_plates", "character_sheet", "character_preview"):
+                        "timeline", "remotion", "scenes", "preview", "sfx", "scenesheet", "r7_bench", "r7_cache", "caption_preview", "captions_export", "preview_tl", "motion_plates", "character_sheet", "character_preview", "edit", "edit_premiere", "edit_videopad", "edit_words", "edit_sheets", "edit_voice", "brief_collect"):
             return self.send_json({"error": "unknown step: %s" % step}, 400)
         flags = (body or {}).get("flags") or {}
         args = []
@@ -2538,8 +2568,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.require_project(name):
             return
         folder = q1(qs, "folder", "footage")
-        if folder not in ("footage", "images", "music", "root"):
-            return self.send_json({"error": "folder must be footage, images, music or root"}, 400)
+        if folder not in ("footage", "images", "music", "root", "edit"):
+            return self.send_json({"error": "folder must be footage, images, music, root or edit"}, 400)
         fname = os.path.basename(q1(qs, "name", "") or "upload.bin")
         attach_id = q1(qs, "id", "")
         d = project_dir(name)
@@ -2630,8 +2660,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Only video files or comic files (.cbz .cbr .pdf) can go in the project root."}, 400)
             dest = os.path.join(d, fname)
         else:
-            os.makedirs(os.path.join(d, folder), exist_ok=True)
-            dest = os.path.join(d, folder, fname)
+            sub = os.path.join("edit", "sources") if folder == "edit" else folder      # F1: Edit sources
+            os.makedirs(os.path.join(d, sub), exist_ok=True)
+            dest = os.path.join(d, sub, fname)
         tmp = dest + ".part"
         left = n
         with open(tmp, "wb") as f:

@@ -218,12 +218,14 @@ def normalize_entry(raw, chars, seg_id, seg_frames, custom=None, rejected=None):
     return ent, msgs
 
 
-def attach(root, public_dir, cfg, tl):
+def attach(root, public_dir, cfg, tl, perf=None):
     """Fill timeline.json. Returns a list of messages (never raises for bad data). Off (the default) = tl is not touched."""
     if not ck.settings(cfg)["enabled"]:
         return []
     chars = {c["id"]: c for c in ck.list_characters(root)}
-    perf, err = load(root)
+    err = None
+    if perf is None:                       # F3: an edit passes its own performance; the project file is left alone
+        perf, err = load(root)
     msgs = [err] if err else []
     if not chars:
         if perf:

@@ -229,11 +229,11 @@ def _stage_one(src, dst, trim_s, length_s, gain):
                 pass
 
 
-def place_all(root, base, tl, cfg, public_dir="remotion_public", log=print):
+def place_all(root, base, tl, cfg, public_dir="remotion_public", log=print, data=None):
     """Resolve every cue of sound/sfx_cues.json against `tl` (modifies tl["sfx"] and tl["segments"][i]["sfx"]).
     Returns {"cues": n, "rows": [...], "notes": [...], "skipped": [...]}. Never raises for ordinary problems."""
     report = {"cues": 0, "rows": [], "notes": [], "skipped": []}
-    data = load(root)
+    data = data if data is not None else load(root)         # F3: an edit passes its own cues; the project file is left alone
     if not any(data["segments"].values()):
         _clean_stage(os.path.join(root, public_dir), set())
         return report

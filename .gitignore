@@ -31,5 +31,11 @@ remotion/src/generated/s_*.tsx
 sfx_library/fetched/
 sfx_library/cache/
 
-# downloaded Python wheels (pip / SETUP.bat fetch them again)
+# downloaded Python wheels
 *.whl
+
+# locally imported sound packs & catalog
+sfx_library/packs/
+sfx_library/_ranges/
+sfx_library/catalog.json
+sfx_library/SOUNDS.md

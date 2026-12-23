@@ -55,6 +55,7 @@ export type SegmentTimeline = {
   scene: SceneRef;
   portrait?: PortraitSeg | null; // 9:16 layouts: this segment's layout, picture window, panel and picture-only clip
   sfx?: string[]; // ids of the cues placed inside this segment (information only; Timeline.sfx plays them)
+  freestyle?: import('./freestyle/Freestyle').FreestyleSpec | null; // G1: screen recording layout around the facecam (edit_compile writes it)
   rig?: Entry[]; // D1: rig characters on screen in this segment (character_perf.py writes them; absent = none)
 };
 

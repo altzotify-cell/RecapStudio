@@ -5017,14 +5017,56 @@ def step_sfx(args):
     timeline.step_sfx(sys.modules[__name__], args)
 
 
+def step_edit(args):
+    """F1 Edit module: edit/edit.json -> timeline.json (cuts on V1, original voice). Logic: edit_compile.py."""
+    import edit_compile
+    edit_compile.step_edit(sys.modules[__name__], args)
+
+
+def step_edit_premiere(args):
+    """F3 Edit module: Premiere XML of the edit. Logic: edit_export.py."""
+    import edit_export
+    edit_export.step_edit_premiere(sys.modules[__name__], args)
+
+
+def step_edit_videopad(args):
+    """F3 Edit module: VideoPad project of the edit. Logic: edit_export.py."""
+    import edit_export
+    edit_export.step_edit_videopad(sys.modules[__name__], args)
+
+
+def step_edit_words(args):
+    """F1 Edit module: Whisper word timings for the edit's sources (--only s1,s2; --force). Logic: edit_sources.py."""
+    import edit_sources
+    edit_sources.step_words(sys.modules[__name__], args)
+
+
+def step_edit_voice(args):
+    """F4 Edit module: make the replacement voices of the edit (--only i_003,i_004; --force). Logic: edit_voice.py."""
+    import edit_voice
+    edit_voice.step(sys.modules[__name__], args)
+
+
+def step_brief_collect(args):
+    """G2 Freestyle brief-first: attach one picture to a shot (--only <shot id> --source <url> [--range a-b]). Logic: freestyle_brief.py."""
+    import freestyle_brief
+    freestyle_brief.step(sys.modules[__name__], args)
+
+
+def step_edit_sheets(args):
+    """F2 Edit module: contact sheets of the sources and of the edit (edit/sheets/). Logic: edit_sheets.py."""
+    import edit_sheets
+    edit_sheets.step(sys.modules[__name__], args)
+
+
 STEPS = {"init": step_init, "module": step_module, "subs": step_subs, "index": step_index,
          "sheets": step_sheets, "say": step_say, "comic": step_comic, "collect": step_collect, "tts": step_tts, "review": step_review,
          "premiere": step_premiere, "videopad": step_videopad, "video": step_video, "srt": step_srt, "tiktok": step_tiktok,
          "check": step_check, "demo": step_demo, 
          "missing": step_missing, "collect_one": step_collect_one,
          "timeline": step_timeline, "remotion": step_remotion, "scenes": step_scenes, "preview": step_preview, "briefs": step_briefs, "sfx": step_sfx,
-         "scenesheet": step_scenesheet, "preview_tl": step_preview_tl}
-NO_STATE = ("init", "module", "demo", "missing", "collect_one", "say", "scenes", "preview", "briefs", "sfx", "scenesheet", "preview_tl")
+         "scenesheet": step_scenesheet, "preview_tl": step_preview_tl, "edit": step_edit, "edit_premiere": step_edit_premiere, "edit_videopad": step_edit_videopad, "edit_words": step_edit_words, "edit_sheets": step_edit_sheets, "edit_voice": step_edit_voice, "brief_collect": step_brief_collect}
+NO_STATE = ("init", "module", "demo", "missing", "collect_one", "say", "scenes", "preview", "briefs", "sfx", "scenesheet", "preview_tl", "edit", "edit_premiere", "edit_videopad", "edit_words", "edit_sheets", "edit_voice", "brief_collect")
 
 
 def _utf8_console():

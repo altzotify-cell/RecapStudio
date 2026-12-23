@@ -293,6 +293,7 @@ function renderTab() {
   else if (state.tab === "footage") (isComic() ? renderComic(c) : renderFootage(c));
   else if (state.tab === "characters") renderCharacters(c);
   else if (state.tab === "sound") renderSound(c);
+  else if (state.tab === "edit") renderEdit(c);
   else if (state.tab === "voice") renderVoice(c);
   else if (state.tab === "outputs") renderOutputs(c);
   else if (state.tab === "settings") renderSettings(c);
@@ -1767,6 +1768,12 @@ async function renderFootage(c) {
 }
 
 /* ------------------------------------------------------------------ */
+/* F1: the Edit tab (edit.js) */
+function renderEdit(c) {
+  c.innerHTML = "";
+  if (window.editMount) window.editMount(c);
+}
+
 /* Sound tab: the cues of this project (sound_cues.js, E2) above the shared sound library (sounds.js, E1). */
 function renderSound(c) {
   c.innerHTML = '<div class="section" style="margin-bottom:12px"><p class="muted" style="margin:0"><b>Cues in this project</b> are the sound effects of this film. ' +

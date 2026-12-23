@@ -1181,7 +1181,7 @@ def apply_music(pub, tl, scfg, log=print):
 # --------------------------------------------------------------------
 # the orchestrator
 # --------------------------------------------------------------------
-def apply(root, base, tl, segs_by_id, cfg, theme=None, log=print):
+def apply(root, base, tl, segs_by_id, cfg, theme=None, log=print, cues_data=None):
     """E2: music ducking, then the sound CUE TRACK (sfx_cues.py: sound/sfx_cues.json -> tl["sfx"], one staged wav per cue,
     credits). Never raises for ordinary problems; a cue that cannot be placed is skipped and listed in sfx_plan.json.
     The old automatic cues / themes / Freesound path is gone from here (the functions above are legacy and unused)."""
@@ -1200,7 +1200,7 @@ def apply(root, base, tl, segs_by_id, cfg, theme=None, log=print):
     credits = []
     if scfg["enabled"]:
         try:
-            r = sfx_cues.place_all(root, base, tl, cfg, public_dir=PUBLIC_DIR, log=log)
+            r = sfx_cues.place_all(root, base, tl, cfg, public_dir=PUBLIC_DIR, log=log, data=cues_data)
             report["cues"], report["rows"] = r["cues"], r["rows"]
             report["notes"] += r["notes"]
             report["skipped"] += r["skipped"]

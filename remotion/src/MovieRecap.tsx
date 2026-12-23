@@ -7,6 +7,7 @@ import {FinishOverlay, gradeFilter} from './finish/Finish';
 import {CharacterLayer} from './characters/CharacterLayer';
 import {captionBox, PortraitFilm} from './portraitLayout';
 import {SceneHost} from './scenes/SceneHost';
+import {FreestyleStage} from './freestyle/Freestyle';
 import {enterFx, exitFx, NO_FX} from './transitions/transitions';
 import {defaultStyle, Finish, MusicRef, SegmentTimeline, SfxCue, Style, Timeline} from './types';
 
@@ -76,6 +77,8 @@ const SegmentLayers: React.FC<{seg: SegmentTimeline; next?: SegmentTimeline; sty
       <AbsoluteFill style={{...fx.style, ...(pictureFilter ? {filter: pictureFilter} : {}), willChange: 'transform, filter, opacity'}}>
         {seg.scene && seg.scene.type !== 'footage' ? (
           <SceneHost seg={seg} theme={theme} film={film} />
+        ) : seg.freestyle ? (
+          <FreestyleStage video={seg.video} spec={seg.freestyle} words={words} accent={style.accent} />
         ) : (
           <OffthreadVideo src={staticFile(seg.video)} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
         )}

@@ -231,6 +231,8 @@ def build(rc, args):
     cfg = settings(rc.CFG)
     if not cfg["enabled"]:
         rc.die("The live preview is switched off (config.json preview.enabled = false).")
+    if _edit_active(rc):                               # F3: with the Edit module on, the pane plays the edit (real voice, nothing estimated)
+        return build_edit(rc, cfg)
     data = rc.load_data(rc.find_json(getattr(args, "json", None)))
     praw = rc.CFG.get("preview") if isinstance(rc.CFG.get("preview"), dict) else {}
     pargs0 = _Args(getattr(args, "json", None), cfg["clip_scale"], None,
@@ -278,6 +280,49 @@ def build(rc, args):
         json.dump(info, f, indent=2)
     word = "ESTIMATED TIMING for " + str(n_est) + " of " + str(len(rows)) if n_est else "real voice-over timing"
     print(f"[+] {TIMELINE}: {len(tl['segments'])} segments, {tl['totalFrames']} frames ({tl['totalFrames'] / tl['fps']:.1f}s); {word}.")
+    return info
+
+
+def _edit_active(rc):
+    try:
+        import edit_compile
+        import edit_schema
+        if not edit_compile.settings(rc.CFG)["enabled"]:
+            return False
+        return bool(edit_schema.rows(edit_schema.load(rc.ROOT, rc.FPS)))
+    except Exception:
+        return False
+
+
+def build_edit(rc, cfg):
+    """F3: the preview of an edit = the edit compiled into the preview folders (its clips and voice are the real ones, so nothing is estimated)."""
+    import timeline
+    import sceneassets
+    import sfx
+    import edit_compile
+    t0 = time.time()
+    ensure_app(rc)
+    for d in (TRIM, CLIPS):
+        os.makedirs(os.path.join(rc.ROOT, d), exist_ok=True)
+    with _redirected(rc, timeline, sceneassets, sfx):
+        tl = edit_compile.compile_edit(rc, log=lambda m: print("[preview] " + str(m).lstrip()))
+    if not cfg["finish"]:
+        tl["finish"] = None
+    tl["preview"] = {"estimated": [], "built": time.strftime("%Y-%m-%d %H:%M:%S")}
+    tl_path = os.path.join(rc.ROOT, TIMELINE)
+    with open(tl_path, "w", encoding="utf-8") as f:
+        json.dump(tl, f, indent=2, ensure_ascii=False)
+    shutil.copyfile(tl_path, os.path.join(rc.ROOT, PUBLIC, "preview_timeline.json"))
+    rows = []
+    for s_ in tl["segments"]:
+        rows.append({"id": s_["id"], "estimated": False, "reason": "", "start": round(s_["startFrame"] / tl["fps"], 3),
+                     "seconds": round(s_["durationFrames"] / tl["fps"], 3), "scene": (s_.get("scene") or {}).get("type", "footage")})
+    info = {"built": tl["preview"]["built"], "fps": tl["fps"], "width": tl["width"], "height": tl["height"],
+            "totalFrames": tl["totalFrames"], "estimatedCount": 0, "segments": rows, "clipScale": 1.0,
+            "seconds_to_build": round(time.time() - t0, 1), "source": "edit", "part": "edit", "parts": [], "has_youtube": False, "has_tiktok": False}
+    with open(os.path.join(rc.ROOT, INFO), "w", encoding="utf-8") as f:
+        json.dump(info, f, indent=2)
+    print("[+] %s: %d segments, %d frames (%.1fs) from the edit; real voice, nothing estimated." % (TIMELINE, len(tl["segments"]), tl["totalFrames"], tl["totalFrames"] / tl["fps"]))
     return info
 
 

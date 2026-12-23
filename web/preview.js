@@ -286,6 +286,7 @@
     let id = PV.segId;
     if (isDraft()) { const row = ((PV.status.info && PV.status.info.segments) || []).filter((x) => x.start != null && x.start <= cur + 0.01).slice(-1)[0]; id = row ? row.id : ""; }
     $("pvSegStrip").querySelectorAll(".pv-seg-pill").forEach((b) => b.classList.toggle("now", b.dataset.id === id));
+    document.dispatchEvent(new CustomEvent("pv-frame", { detail: { sec: cur, playing: PV.playing } }));   // F5a: the Edit tab's timeline playhead listens
   }
   function renderSegStrip() {
     const rows = ((PV.status && PV.status.info && PV.status.info.segments) || []).filter((r) => r.id);
@@ -305,6 +306,12 @@
     send({ type: "recap-seek", frame: PV.frame }); paintTransport();
     if (keepPlaying && PV.playing) setTimeout(() => send({ type: "recap-play" }), 40);   // the Player pauses on a seek: carry on
   }
+  /* F5a: the Edit tab's timeline moves the pane to a film second (same path as the scrub bar) */
+  window.pvJumpSec = function (sec) {
+    if (!(PV.status && PV.status.built)) { say("Press Refresh in the preview pane first: nothing is built to look at yet."); return; }
+    if ($("previewPane").classList.contains("hidden")) { say("The monitor is hidden. Press MONITOR (top right, or M) to see " + fmtT(sec) + "."); return; }
+    jumpTo(sec, true);
+  };
   function togglePlay() {
     if (!(PV.status && PV.status.built)) { say("Press Refresh first: nothing is built to play yet."); return; }
     if (isDraft()) { const v = $("pvVideo"); if (v.paused) v.play().catch(() => {}); else v.pause(); return; }

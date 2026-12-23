@@ -92,7 +92,7 @@ def scenes_source(root):
     parts: "youtube" (default) or "tiktok" (every TikTok clip). config.json "scenes_source", set by the Scenes tab switcher."""
     cfg = _read_json(os.path.join(root, "config.json"), {})
     v = str(cfg.get("scenes_source") or "").strip().lower() if isinstance(cfg, dict) else ""
-    return "tiktok" if v == "tiktok" else "youtube"
+    return v if v in ("tiktok", "edit") else "youtube"
 
 
 def source_info(root):
@@ -102,12 +102,18 @@ def source_info(root):
     tt = _tiktok_clips(data) if isinstance(data, dict) else []
     both = bool(yt and tt)
     src = scenes_source(root) if both else ("tiktok" if tt and not yt else "youtube")
+    if scenes_source(root) == "edit":
+        src = "edit"
     return {"has_youtube": bool(yt), "has_tiktok": bool(tt), "both": both, "source": src}
 
 
 def youtube_segments(root):
     """The list of segments scenes can attach to: the main video, or - when the Scenes tab switcher is on TikTok, or the
     project is TikTok-only - the TikTok clips."""
+    if scenes_source(root) == "edit":                    # F3: the scenes of an edit (written by the edit build, edit/scene_segments.json)
+        lst = _read_json(os.path.join(root, "edit", "scene_segments.json"), [])
+        if isinstance(lst, list):
+            return [s for s in lst if isinstance(s, dict)]
     data = _read_json(os.path.join(root, "segments.json"), {})
     if isinstance(data, list):
         return [s for s in data if isinstance(s, dict)]

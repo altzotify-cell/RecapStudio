@@ -56,6 +56,11 @@
   "rig_characters": {
     "enabled": false
   },
+  "edit": {
+    "enabled": false,
+    "fit": "blur-fill",
+    "image_seconds": 4.0
+  },
   "captions": {
     "enabled": true,
     "style": "karaoke",
