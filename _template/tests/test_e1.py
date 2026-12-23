@@ -164,7 +164,8 @@ home = os.path.join(TMP, "home"); os.makedirs(os.path.join(home, "Downloads", "k
 os.makedirs(os.path.join(home, "Documents", "stuff", "My Sounds")); os.makedirs(os.path.join(home, "OneDrive", "Documents")); open(os.path.join(home, "OneDrive", "Documents", "Kenney Audio.zip"), "wb").write(b"x")
 old = os.environ.get("HOME"), os.environ.get("USERPROFILE"); os.environ["HOME"] = home; os.environ["USERPROFILE"] = home
 fp = L.find_packs()
-os.environ["HOME"] = old[0]
+if old[0] is None: os.environ.pop("HOME", None)      # Windows usually has no HOME
+else: os.environ["HOME"] = old[0]
 if old[1] is None: os.environ.pop("USERPROFILE", None)
 else: os.environ["USERPROFILE"] = old[1]
 kinds = {(c["kind"], os.path.basename(c["path"])): c for c in fp["candidates"]}

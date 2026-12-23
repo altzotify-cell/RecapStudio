@@ -58,20 +58,25 @@ os.makedirs(os.path.join(proj, "remotion_public"))
 json.dump(tl, open(os.path.join(proj, "timeline.json"), "w"))
 before = open(os.path.join(proj, "timeline.json"), "rb").read()
 open(os.path.join(proj, "recap_remotion.mp4"), "wb").write(b"KEEP")
-fake = os.path.join(w, "fakenpx")
-open(fake, "w").write(r'''#!/bin/sh
+fake_py = os.path.join(w, "fake_render.py")              # a Python fake so it runs on Windows as well as Linux / macOS
+open(fake_py, "w").write(r'''
 # args: remotion render src/index.ts MovieRecap OUT --props=FILE ...
-OUT="$5"; PROPS=""
-for a in "$@"; do case "$a" in --props=*) PROPS="${a#--props=}";; esac; done
-echo "Rendered 1/10"; echo "Rendered 1/10"; echo "Rendered 10/10"
-python3 - "$PROPS" "$OUT" <<'PY'
 import json, sys, time
-t = json.load(open(sys.argv[1]))
+a = sys.argv[1:]
+out = a[4]
+props = next(x.split("=", 1)[1] for x in a if x.startswith("--props="))
+print("Rendered 1/10"); print("Rendered 1/10"); print("Rendered 10/10"); sys.stdout.flush()
+t = json.load(open(props))
 time.sleep(0.05 + (0.15 if t.get("finish") else 0) + 0.05 * sum(1 for s in t["segments"] if s["scene"]["type"] != "footage"))
-open(sys.argv[2], "wb").write(b"mp4")
-PY
+open(out, "wb").write(b"mp4")
 ''')
-os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
+fake = os.path.join(w, "fakenpx")
+if os.name == "nt":
+    fake += ".cmd"
+    open(fake, "w").write('@"%s" "%s" %%*\r\n' % (sys.executable, fake_py))
+else:
+    open(fake, "w").write('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (sys.executable, fake_py))
+    os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
 os.environ["R7_NPX"] = fake
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):

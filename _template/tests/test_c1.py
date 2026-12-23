@@ -255,7 +255,11 @@ subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=bla
                 "-frames:v", str(e - s + 1), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "12", out], check=True)
 ''')
     fk = os.path.join(W, "fakenpx2")
-    open(fk, "w").write('#!/bin/sh\nexec python3 "%s" "$@"\n' % fpy); os.chmod(fk, os.stat(fk).st_mode | stat.S_IEXEC)
+    if os.name == "nt":                                 # Windows cannot run a /bin/sh script: use a .cmd wrapper
+        fk += ".cmd"
+        open(fk, "w").write('@"%s" "%s" %%*\r\n' % (sys.executable, fpy))
+    else:
+        open(fk, "w").write('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (sys.executable, fpy)); os.chmod(fk, os.stat(fk).st_mode | stat.S_IEXEC)
     env = dict(os.environ, R7_NPX=fk, FAKE_LOG=flog, FAKE_HANG_AT="30", PYTHONUTF8="1")        # plate 3 starts at frame 30 and hangs
     kw = {"start_new_session": True} if os.name != "nt" else {}
     p = subprocess.Popen([sys.executable, os.path.join(TPL, "r7_cache.py"), "--root", prj], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **kw)
@@ -265,7 +269,10 @@ subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=bla
             break
         time.sleep(0.2)
     time.sleep(0.5)
-    os.killpg(os.getpgid(p.pid), signal.SIGKILL) if os.name != "nt" else p.kill()      # the Studio's Stop button kills the whole tree
+    if os.name != "nt":                                 # the Studio's Stop button kills the whole tree
+        os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+    else:
+        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
     p.wait()
     cdir = os.path.join(prj, "plate_cache")
     idx = json.load(open(os.path.join(cdir, "index.json")))

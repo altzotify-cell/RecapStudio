@@ -211,8 +211,9 @@ files = sorted(os.listdir(sh)) if os.path.isdir(sh) else []
 check("the edit_sheets step makes a source sheet and an edit sheet: " + r.stdout[-200:].replace("\n", " "), r.returncode == 0 and any(f.startswith(sid + "_") for f in files) and any(f.startswith("edit_r") for f in files))
 from PIL import Image
 ef = [f for f in files if f.startswith("edit_r")][0]
-im = Image.open(os.path.join(sh, ef))
-check("the edit sheet is a 4-column grid of tiles (7 items = 2 rows)", im.width == 1600 and im.height == 2 * (225 + 44))
+with Image.open(os.path.join(sh, ef)) as im:          # close it: an open handle blocks the step's cleanup on Windows
+    im_size = im.size
+check("the edit sheet is a 4-column grid of tiles (7 items = 2 rows)", im_size == (1600, 2 * (225 + 44)))
 check("sheets are listed for the tab with a stale flag", any(x["kind"] == "edit" and not x["stale"] for x in EA.view(P_)["sheets"]) and any(x["kind"] == "source" for x in EA.view(P_)["sheets"]))
 ed = S.load(P_, 30); ed["items"] = ed["items"][:3]
 R.commit(P_, ed, "you", fps_default=30)

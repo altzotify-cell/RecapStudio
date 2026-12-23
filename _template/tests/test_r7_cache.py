@@ -76,8 +76,12 @@ subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
     "-frames:v", str(e - s + 1), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "12", out], check=True)
 ''')
 fake = os.path.join(W, "fakenpx")
-open(fake, "w").write(f'#!/bin/sh\nexec python3 "{py}" "$@"\n')
-os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
+if os.name == "nt":                                     # Windows cannot run a /bin/sh script: use a .cmd wrapper
+    fake += ".cmd"
+    open(fake, "w").write(f'@"{sys.executable}" "{py}" %*\r\n')
+else:
+    open(fake, "w").write(f'#!/bin/sh\nexec "{sys.executable}" "{py}" "$@"\n')
+    os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
 os.environ["R7_NPX"] = fake; os.environ["FAKE_LOG"] = log
 def calls(): return open(log).read().split("\n")[:-1] if os.path.exists(log) else []
 def plates(text): return sum(1 for ln in text.splitlines() if " frames   RENDER" in ln)
