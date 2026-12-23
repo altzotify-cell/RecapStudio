@@ -578,6 +578,7 @@ def project_detail(name):
             pass
 
     shots = read_json(os.path.join(d, "shots.json"), {})
+    tl_stale_ids = _timeline_stale_audio(d, os.path.join(d, "timeline.json"))
 
     return {
         "name": name,
@@ -592,6 +593,8 @@ def project_detail(name):
         "state": state,
         "shots": shots,
         "engine_current": engine_is_current(name),
+        "timeline_stale": bool(tl_stale_ids),
+        "timeline_stale_ids": tl_stale_ids,
     }
 
 
@@ -1608,6 +1611,93 @@ def q1(qs, key, default=""):
     return v[0] if v else default
 
 
+_AUDIO_DUR_CACHE = {}
+
+
+def _audio_duration_cached(path):
+    """Cached ffprobe duration in seconds keyed by (path, mtime_ns, size). Returns None on failure."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    ckey = (os.path.abspath(path), st.st_mtime_ns, st.st_size)
+    if ckey in _AUDIO_DUR_CACHE:
+        return _AUDIO_DUR_CACHE[ckey]
+    try:
+        r = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", path],
+            capture_output=True, text=True, timeout=5,
+        )
+        dur = float((r.stdout or "").strip())
+    except Exception:
+        dur = None
+    if len(_AUDIO_DUR_CACHE) > 2048:
+        _AUDIO_DUR_CACHE.clear()
+    _AUDIO_DUR_CACHE[ckey] = dur
+    return dur
+
+
+def _timeline_stale_audio(d, ref_path):
+    """Sorted segment ids whose audio/<id>.mp3 is newer than ref_path (empty if ref_path does not exist)."""
+    if not os.path.isfile(ref_path):
+        return []
+    try:
+        t0 = os.path.getmtime(ref_path)
+    except OSError:
+        return []
+    ad = os.path.join(d, "audio")
+    if not os.path.isdir(ad):
+        return []
+    stale_ids = []
+    for f in sorted(os.listdir(ad)):
+        if not f.endswith(".mp3"):
+            continue
+        p = os.path.join(ad, f)
+        try:
+            if os.path.isfile(p) and os.path.getmtime(p) > t0:
+                stale_ids.append(f[:-4])
+        except OSError:
+            pass
+    return stale_ids
+
+
+def _preview_cutoffs(d, info, tlp):
+    """Segments whose real audio/<id>.mp3 on disk is longer than the segment in timeline_preview.json."""
+    if not info or not os.path.isfile(tlp):
+        return []
+    try:
+        t0 = os.path.getmtime(tlp)
+    except OSError:
+        return []
+    fps = info.get("fps") or 24
+    trim_cache = read_json(os.path.join(d, "preview", "trim", "_cache.json"), {})
+    if not isinstance(trim_cache, dict):
+        trim_cache = {}
+    out = []
+    for row in (info.get("segments") or []):
+        sid = row.get("id")
+        if not sid:
+            continue
+        ap = os.path.join(d, "audio", sid + ".mp3")
+        if not os.path.isfile(ap):
+            continue
+        try:
+            st = os.stat(ap)
+        except OSError:
+            continue
+        seg_sec = float(row.get("seconds") or 0.0)
+        # Only flag when audio is newer than the preview timeline, segment was estimated, or trim cache doesn't match
+        ck = trim_cache.get(f"{fps}fps/{sid}")
+        cache_match = isinstance(ck, str) and ck.startswith(f"{st.st_mtime_ns}|{st.st_size}|")
+        if not (st.st_mtime > t0 or row.get("estimated") or not cache_match):
+            continue
+        adur = _audio_duration_cached(ap)
+        if adur is not None and adur > seg_sec + 0.25:
+            out.append({"id": sid, "segment_sec": round(seg_sec, 2), "audio_sec": round(adur, 2)})
+    return out
+
+
 def preview_status(name):
     """What the pane needs to know: is the live preview on, is there a built preview, how stale is it."""
     d = project_dir(name)
@@ -1618,7 +1708,7 @@ def preview_status(name):
     seg = os.path.join(d, "segments.json")
     stale = False
     try:
-        t0 = os.path.getmtime(tlp) + 1
+        t0 = os.path.getmtime(tlp)
         newer = [seg]
         for sub, ext in (("audio", ".mp3"), ("scenes", ".tsx")):
             sd = os.path.join(d, sub)
@@ -1627,11 +1717,20 @@ def preview_status(name):
         stale = bool(info) and any(os.path.getmtime(f) > t0 for f in newer if os.path.isfile(f))
     except OSError:
         pass
+    cutoff = _preview_cutoffs(d, info, tlp) if (info and os.path.isfile(tlp)) else []
+    if cutoff:
+        stale = True
+    with ACTIVE_LOCK:
+        busy = name in ACTIVE
     draft = os.path.join(d, "preview", "draft.mp4")
     dinfo = {"made": str(int(os.path.getmtime(draft))), "size": os.path.getsize(draft)} if os.path.isfile(draft) else None
     app = os.path.isfile(os.path.join(BASE, "remotion", "preview_app", "app.js"))
     return {"enabled": pv.get("enabled", True) is not False, "built": bool(info) and os.path.isfile(tlp), "info": info,
-            "stale": stale, "auto": pv.get("auto", True) is not False, "app": app, "engine": engine_has_preview(name), "draft": dinfo}
+            "stale": stale, "busy": busy, "cutoff": cutoff,
+            "auto": pv.get("auto", True) is not False,
+            "auto_retry": pv.get("auto_retry", True) is not False,
+            "stale_warnings": pv.get("stale_warnings", True) is not False,
+            "app": app, "engine": engine_has_preview(name), "draft": dinfo}
 
 
 def projects_summary():

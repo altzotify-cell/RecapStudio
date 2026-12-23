@@ -14,7 +14,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const PV = { project: null, status: null, mode: "live", hidden: false, builtSeen: "", frameFor: "", ready: false, pending: null,
-               busy: null, autoTried: {}, lastAuto: 0, autoTimer: null, caps: null,
+               busy: null, autoTried: {}, autoFailed: {}, lastAuto: 0, autoTimer: null, autoRetryTimer: null, caps: null,
                playing: false, frame: 0, fps: 30, total: 0, vol: 1, segId: "" };
   try { PV.hidden = localStorage.getItem("rs_preview_hidden") === "1"; } catch (e) { /* private mode */ }
 
@@ -37,14 +37,44 @@
     else { el.textContent = tk + "real voice timing"; el.classList.add("good"); }
   }
 
+  function cutoffList(s) {
+    if (!s || s.stale_warnings === false || !Array.isArray(s.cutoff)) return [];
+    return s.cutoff;
+  }
+
+  function staleOverlay() {
+    const bar = $("pvStaleBar"), msg = $("pvStaleMsg"), s = PV.status;
+    if (!bar) return;
+    const show = !!(s && s.built && s.stale && !PV.busy && s.stale_warnings !== false);
+    bar.classList.toggle("hidden", !show);
+    if (!show) return;
+    const cuts = cutoffList(s);
+    bar.classList.toggle("has-cutoff", cuts.length > 0);
+    if (cuts.length) {
+      const ids = cuts.slice(0, 3).map((c) => c.id).join(", ") + (cuts.length > 3 ? " +" + (cuts.length - 3) : "");
+      msg.textContent = "Out of date · cut off: " + ids;
+    } else {
+      msg.textContent = s.busy ? "Out of date (waiting for running job…)" : "Out of date";
+    }
+  }
+
   function note() {
     if (PV.busy) return;                                   // the progress strip owns the note while a build runs
     const el = $("pvNote"), s = PV.status;
     el.className = "pv-note";
     let t = "";
-    if (s && s.built && s.stale) t = "The script, voice-over or scenes changed after this preview was built. Press Refresh preview.";
+    const cuts = cutoffList(s);
+    if (s && s.built && s.stale) {
+      if (cuts.length) {
+        el.classList.add("bad");
+        t = "Narration cut off on " + cuts.map((c) => c.id + " (" + c.audio_sec + "s vs " + c.segment_sec + "s)").join(", ") + ". Press Update now.";
+      } else {
+        t = "The script, voice-over or scenes changed after this preview was built. Press Update now.";
+      }
+    }
     el.textContent = t;
     el.classList.toggle("hidden", !t);
+    staleOverlay();
   }
 
   /* YouTube / TikTok switch: only when the script has both. "" = automatic (YouTube, or TikTok when there is no YouTube script). */
@@ -151,12 +181,17 @@
     el.classList.remove("hidden");
   }
   async function quiet(flags, label, silentIfBusy) {
-    if (!projectOpen() || PV.busy) return;
+    if (!projectOpen() || PV.busy) return "busy";
     const name = state.current;
     flags = Object.assign({}, srcFlags(), flags || {});
     const res = await apiPost("/api/projects/" + encodeURIComponent(name) + "/run", { step: "preview_tl", flags: flags });
-    if (res.error) { if (!silentIfBusy) say(res.job ? "Another step is running on this project. The preview can refresh when it finishes." : res.error); return; }
+    if (res.error) {
+      if (!silentIfBusy) say(res.job ? "Another step is running on this project. The preview can refresh when it finishes." : res.error);
+      return res.job ? "busy" : "error";
+    }
     PV.busy = { job: res.job, label: label, project: name };
+    clearTimeout(PV.autoTimer); clearTimeout(PV.autoRetryTimer);
+    staleOverlay();
     $("pvRefresh").disabled = true; $("pvMakeDraft").disabled = true;
     strip("⏳ " + esc(label) + "…");
     let j = null, fails = 0;
@@ -183,12 +218,22 @@
     }
     if (name === state.current) { await refreshStatus(); pane(); }
     if (ok) { PV.caps && window.pvCaptions(PV.caps, false); note(); }
+    return ok ? "ok" : "failed";
   }
 
-  /* auto: build once when a project with a script has no preview yet; rebuild (debounced) when the script / voice-over changed.
-     config.json  preview.auto = false  turns this off. Never while another step runs (the Studio refuses, quietly ignored). */
+  /* auto: build once when a project with a script has no preview yet; rebuild whenever the Studio is idle and the pane is still
+     out of date (Fix-1: retries when another job was running instead of giving up for that build stamp).
+     config.json preview.auto = false turns auto-update off; preview.auto_retry = false restores once-per-stamp behavior. */
+  function scheduleIdleRetry(key, delay) {
+    clearTimeout(PV.autoRetryTimer);
+    PV.autoRetryTimer = setTimeout(() => {
+      if (!projectOpen() || state.current !== key || PV.busy) return;
+      refreshStatus();
+    }, delay);
+  }
   function autoMaybe() {
     const s = PV.status;
+    clearTimeout(PV.autoRetryTimer);
     if (!s || !s.auto || !s.engine || PV.busy || !projectOpen()) return;
     const sc = (state.detail && state.detail.segment_counts) || {};
     const n = (sc.youtube || 0) + (sc.tiktok || 0);              // a TikTok-only project builds its preview too
@@ -196,14 +241,34 @@
     const key = PV.project;
     if (!s.built) {
       if (PV.autoTried[key]) return;
-      PV.autoTried[key] = "built"; quiet({}, "Building the preview (first time)", true);
-    } else if (s.stale && PV.autoTried[key] !== s.info.built && Date.now() - PV.lastAuto > 15000) {
+      if (s.busy) { if (s.auto_retry !== false) scheduleIdleRetry(key, 2500); return; }
+      PV.autoTried[key] = "built";
+      quiet({}, "Building the preview (first time)", true).then((r) => {
+        if (r === "busy") { delete PV.autoTried[key]; if (s.auto_retry !== false) scheduleIdleRetry(key, 2500); }
+      });
+    } else if (s.stale) {
+      const stamp = (s.info && s.info.built) || "";
+      if (s.auto_retry === false) {
+        if (PV.autoTried[key] === stamp || Date.now() - PV.lastAuto <= 15000) return;
+        clearTimeout(PV.autoTimer);
+        PV.autoTimer = setTimeout(() => {
+          if (PV.busy || !projectOpen() || state.current !== key) return;
+          PV.autoTried[key] = stamp; PV.lastAuto = Date.now();
+          quiet({}, "Updating the preview", true);
+        }, 3000);
+        return;
+      }
+      if (PV.autoFailed[key] === stamp) return;                  // a real build error on this stamp: let the user press Update now
+      if (s.busy) { scheduleIdleRetry(key, 2500); return; }      // another step is running: wait until idle and retry
       clearTimeout(PV.autoTimer);
       PV.autoTimer = setTimeout(() => {
         if (PV.busy || !projectOpen() || state.current !== key) return;
-        PV.autoTried[key] = s.info.built; PV.lastAuto = Date.now();
-        quiet({}, "Updating the preview", true);
-      }, 3000);
+        PV.lastAuto = Date.now();
+        quiet({}, "Updating the preview", true).then((r) => {
+          if (r === "busy") scheduleIdleRetry(key, 2500);
+          else if (r === "failed" || r === "error") PV.autoFailed[key] = stamp;
+        });
+      }, 1500);
     }
   }
 
@@ -261,7 +326,8 @@
     PV.mode = "live";
     quiet({}, $("pvSource").value.indexOf("tiktok") === 0 ? "Switching the monitor to TikTok (9:16)" : "Switching the monitor to YouTube");
   });
-  $("pvRefresh").addEventListener("click", () => { PV.mode = "live"; quiet({}, "Building the preview"); });
+  $("pvRefresh").addEventListener("click", () => { PV.mode = "live"; delete PV.autoFailed[PV.project]; quiet({}, "Building the preview"); });
+  if ($("pvUpdateNow")) $("pvUpdateNow").addEventListener("click", () => { PV.mode = "live"; delete PV.autoFailed[PV.project]; quiet({}, "Updating the preview"); });
   $("pvMakeDraft").addEventListener("click", () => quiet({ draft: true }, "Drawing the draft video"));
   $("pvModeLive").addEventListener("click", () => { PV.mode = "live"; layout(); note(); });
   $("pvModeDraft").addEventListener("click", () => { if (PV.status && PV.status.draft) { PV.mode = "draft"; layout(); note(); } });
@@ -290,12 +356,21 @@
   }
   function renderSegStrip() {
     const rows = ((PV.status && PV.status.info && PV.status.info.segments) || []).filter((r) => r.id);
+    const cuts = {};
+    cutoffList(PV.status).forEach((c) => { cuts[c.id] = c; });
     const strip = $("pvSegStrip");
-    const key = rows.map((r) => r.id + ":" + (r.seconds || 1) + (r.estimated ? "e" : "")).join("|");
+    const key = rows.map((r) => r.id + ":" + (r.seconds || 1) + (r.estimated ? "e" : "") + (cuts[r.id] ? "!" : "")).join("|");
     if (strip.getAttribute("data-key") === key) return;
     strip.setAttribute("data-key", key);
-    strip.innerHTML = rows.map((r) => '<button type="button" class="pv-seg-pill' + (r.estimated ? " est" : "") + '" data-id="' + esc(r.id) +
-      '" title="' + esc(r.id) + (r.estimated ? " (estimated timing)" : "") + '" style="flex:' + Math.max(0.3, r.seconds || 1) + ' 1 0">' + esc(r.id) + "</button>").join("");
+    strip.innerHTML = rows.map((r) => {
+      const c = cuts[r.id];
+      const cls = "pv-seg-pill" + (r.estimated ? " est" : "") + (c ? " cutoff" : "");
+      const tip = c ? (r.id + " — CUT OFF: audio is " + c.audio_sec + "s, segment is " + c.segment_sec + "s. Press Update now.")
+                    : (r.id + (r.estimated ? " (estimated timing)" : ""));
+      return '<button type="button" class="' + cls + '" data-id="' + esc(r.id) +
+        '" title="' + esc(tip) + '" style="flex:' + Math.max(0.3, r.seconds || 1) + ' 1 0">' +
+        esc(r.id) + (c ? " !" : "") + "</button>";
+    }).join("");
     strip.querySelectorAll(".pv-seg-pill").forEach((b) => { b.onclick = () => seek(b.dataset.id, true); });
   }
   function jumpTo(sec, keepPlaying) {

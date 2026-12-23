@@ -1452,3 +1452,53 @@ body.console-open #previewPane { height: calc(100vh - 48px - 250px); }
 .tlbar .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .tlbody, .tlbody * { user-select: none; -webkit-user-select: none; }
 .tlbody .tlb { -webkit-user-drag: none; }
+
+/* Fix-1: out-of-date preview overlay, cut-off segment markers, and Voice tab film-stale banner */
+.pv-stale-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 14px;
+  background: rgba(18, 18, 22, 0.92);
+  border: 1px solid var(--amber, #f59e0b);
+  border-radius: 6px;
+  color: #fde68a;
+  font-family: var(--mono);
+  font-size: 11px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  max-width: calc(100% - 20px);
+}
+.pv-stale-bar.has-cutoff {
+  border-color: var(--red, #ef4444);
+  color: #fecaca;
+}
+.pv-stale-bar.hidden { display: none; }
+.pv-seg-pill.cutoff {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: var(--red, #ef4444);
+  color: #fecaca;
+  font-weight: 700;
+}
+.pv-seg-pill.cutoff:hover {
+  background: rgba(239, 68, 68, 0.42);
+  border-color: #fca5a5;
+  color: #ffffff;
+}
+.voice-stale-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid var(--amber, #f59e0b);
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.voice-stale-banner b { color: var(--amber, #f59e0b); }

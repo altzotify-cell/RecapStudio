@@ -197,6 +197,10 @@
             <iframe id="pvFrame" title="Live preview" allow="autoplay"></iframe>
             <video id="pvVideo" class="hidden" preload="metadata"></video>
             <div id="pvEmpty" class="pv-empty"></div>
+            <div id="pvStaleBar" class="pv-stale-bar hidden" role="status">
+              <span id="pvStaleMsg">Out of date</span>
+              <button class="btn primary small" id="pvUpdateNow" type="button">Update now</button>
+            </div>
             <div class="pv-guide" id="pvGuide" aria-hidden="true"><i class="l"></i><i class="r"></i><b>9:16</b></div>
             <div class="pv-safe-overlay hidden" id="pvSafeOverlay" aria-hidden="true">
               <div class="safe-outer"></div>

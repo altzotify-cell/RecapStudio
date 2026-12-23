@@ -1949,7 +1949,18 @@ function renderVoice(c) {
   if (keys.ELEVENLABS_API_KEY) keyBits.push("ElevenLabs keys: " + keys.ELEVENLABS_API_KEY);
   if (keys.MINIMAX_API_KEY) keyBits.push("MiniMax keys: " + keys.MINIMAX_API_KEY);
 
+  const staleWarn = (cfg.preview || {}).stale_warnings !== false && state.detail.timeline_stale;
+  const staleIds = state.detail.timeline_stale_ids || [];
+  const staleBanner = staleWarn
+    ? '<div id="voiceTimelineStale" class="voice-stale-banner" role="status">' +
+        '<div><b>Film is out of date</b> — audio for ' + esc(staleIds.slice(0, 6).join(", ") + (staleIds.length > 6 ? " +" + (staleIds.length - 6) : "")) +
+        ' is newer than <code>timeline.json</code>. Press <b>Update film</b> before rendering.</div>' +
+        '<button class="btn primary small" id="voiceUpdateFilmBtn" type="button" onclick="startJob(\'timeline\', {}, \'Update film\')">Update film</button>' +
+      '</div>'
+    : '';
+
   c.innerHTML =
+    staleBanner +
     '<div class="voice-layout">' +
       '<div class="card voice-main">' +
         '<div class="card-head"><h3>Voice</h3><button class="btn primary small" onclick="saveVoiceConfig()">Save voice settings</button></div>' +

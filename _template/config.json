@@ -104,7 +104,9 @@
     "clip_scale": 0.5,
     "words_per_second": 2.5,
     "finish": true,
-    "auto": true
+    "auto": true,
+    "auto_retry": true,
+    "stale_warnings": true
   },
   "burn_captions": {
     "video": false,
